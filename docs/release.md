@@ -16,10 +16,11 @@ git switch -c feature/example
 CI は `main` 向けの非ドラフト PR の作成・更新・再オープン・レビュー可能への変更時に実行します。
 CI の手動実行、PR のないブランチへの push、タグへの push、マージ時の CI はありません。
 
-## リリース
+## 手動リリース
 
 1. 最新の `main` から、リポジトリ内に `release/v3.2.0` のようなブランチを作成します。
    ブランチ名は `release/vX.Y.Z`（3つの整数からなるバージョン形式）にします。プレリリース接尾辞は扱いません。
+   Renovate の自動リリースでもパッチ番号が進むため、ファイルの `version` ではなく最新のタグより大きいバージョンにします。
 2. `package.json` と `src-tauri/tauri.conf.json` の `version` を、ブランチ名と同じ `3.2.0` に更新してコミットします。
 3. ブランチを push し、`main` 向けの PR を手動で作成します。
 4. CI の成功を確認して PR をマージします。
@@ -38,7 +39,7 @@ git push -u origin release/v3.2.0
 # GitHub で main 向けの PR を作成し、CI の成功後にマージ
 ```
 
-PR をマージせずに閉じた場合、通常の変更ブランチをマージした場合、タグだけを push した場合はリリース処理を行いません。
+PR をマージせずに閉じた場合、Renovate 以外の通常の変更ブランチをマージした場合、タグだけを push した場合はリリース処理を行いません。
 fork の release ブランチからの PR も対象外です。
 バージョンの不一致や、別のコミットを指す同名タグがある場合は、リリース処理を停止します。
 
@@ -47,8 +48,32 @@ fork の release ブランチからの PR も対象外です。
 一部のビルドが失敗したドラフトは、すべて成功するまで公開しないでください。
 公開済みのリリースに対する再実行は停止します。修正のリリースには新しいバージョンを使います。
 
-自動処理に使う権限は `GITHUB_TOKEN` の `contents: write` です。
+自動処理に使う権限は `GITHUB_TOKEN` の `contents: write` です。Renovate の自動公開では、Web サイトのビルドを起動するために `actions: write` も使います。
 旧 Release Flow で使っていた `RELEASE_PAT` と `DEPLOY_KEY` は、このリリース処理では不要です。
+
+## Renovate の自動マージとリリース
+
+Renovate は `main` 向けの依存関係更新 PR の CI が成功すると、次回の実行時に自動マージします。
+メジャー更新は別の PR に分かれるので、手動でマージします。Renovate のブランチに手動でコミットを追加した PR も自動マージの対象外です。
+GitHub の `Allow auto-merge` を有効にする必要はありません。
+
+承認待ちを解消し、マージに CI を必須にするには、GitHub の **Settings → Rules → Rulesets** を設定します。
+
+1. `main` 用のルールセットを追加し、**Require status checks to pass** で GitHub Actions の `Frontend (lint)`、`Frontend (typecheck)`、`Frontend (test)`、`Frontend (build)`、`Rust check` を必須にします。
+   **Require branches to be up to date before merging** も有効にします。Renovate にもこのルールを適用します。
+2. 既存の **main branch protection** の Bypass list に Renovate の GitHub App を追加し、**For pull requests only** を選択します。
+
+Renovate の PR がマージされると（手動でマージしたメジャー更新を含む）、Release ワークフローが次の処理を行います。
+
+1. 最新の安定版タグからパッチ番号を 1 つ上げたタグを、マージコミットに付けます。
+2. 自動生成したリリースノートでドラフトを作成し、タグのバージョンを `package.json` と `src-tauri/tauri.conf.json` に反映してビルドします。この変更は `main` にはコミットしません。
+3. すべてのビルドが成功すると、リリースを公開して Web サイトの Vercel ビルドを起動します。
+
+リリースには、前回のタグ以降に `main` へマージされた未リリースの変更もすべて含まれます。
+パッチ版として公開したくない変更がある場合は、Renovate の PR がマージされる前に手動でリリースしてください。
+
+リリースは 1 件ずつ順番に処理します。ビルドが失敗した場合はドラフトのまま残るので、同じ実行を再実行します。
+後続のタグにマージコミットが含まれている場合、全体を再実行しても新しいリリースは作りません。残ったドラフトは手動で削除してください。
 
 ## develop からの移行
 

@@ -8,27 +8,32 @@ on:
 permissions:
   contents: write
 
+# 採番の競合と公開順の逆転を防ぐため、すべてのリリースを順番に処理する
 concurrency:
-  group: release-${{ github.event.pull_request.head.ref }}
+  group: release
   cancel-in-progress: false
+  queue: max
 
 jobs:
   prepare-release:
     name: Create tag and release draft
     if: >-
       github.event.pull_request.merged == true &&
-      startsWith(github.event.pull_request.head.ref, 'release/v') &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.event.pull_request.head.ref, 'release/v') ||
+      github.event.pull_request.user.login == 'renovate[bot]')
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.release.outputs.tag }}
       release-id: ${{ steps.release.outputs.release-id }}
+      auto-publish: ${{ steps.release.outputs.auto-publish }}
 
     steps:
       - name: Checkout merged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0 # Renovate の採番に全タグと履歴を使う
           persist-credentials: false
 
       - name: Validate version, create tag and release draft
@@ -38,21 +43,51 @@ jobs:
           script: |
             const fs = require('node:fs');
             const pr = context.payload.pull_request;
-            const match = /^release\/v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/.exec(pr.head.ref);
-            if (!match) {
-              throw new Error('Release branch must be named release/vX.Y.Z');
-            }
-            const version = match[1];
-            const tag = `v${version}`;
-            for (const file of ['package.json', 'src-tauri/tauri.conf.json']) {
-              const actual = JSON.parse(fs.readFileSync(file, 'utf8')).version;
-              if (actual !== version) {
-                throw new Error(`${file}: expected ${version}, got ${actual}`);
+            const repo = context.repo;
+            const sha = pr.merge_commit_sha;
+            const isRenovate = pr.user.login === 'renovate[bot]';
+
+            let tag;
+            if (isRenovate) {
+              // Release the merge as the next patch version of the latest stable tag.
+              const git = async (args, options) => exec.getExecOutput('git', args, options);
+              const stableTag = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+              const tags = (await git(['tag', '--list', 'v*', '--sort=-version:refname'])).stdout.split('\n');
+              const latestTag = tags.find(name => stableTag.test(name));
+              if (!latestTag) {
+                throw new Error('No stable vX.Y.Z tag found');
+              }
+              const latestSha = (await git(['rev-parse', `${latestTag}^{commit}`])).stdout.trim();
+              if (latestSha === sha) {
+                // Retry of a failed run: reuse the tag created for this merge.
+                tag = latestTag;
+              } else {
+                const { exitCode } = await git(['merge-base', '--is-ancestor', sha, latestTag], { ignoreReturnCode: true });
+                if (exitCode === 0) {
+                  core.notice(`The merge is already included in ${latestTag}`);
+                  return;
+                }
+                if (exitCode !== 1) {
+                  throw new Error(`git merge-base failed with exit code ${exitCode}`);
+                }
+                const [, major, minor, patch] = stableTag.exec(latestTag);
+                tag = `v${major}.${minor}.${Number(patch) + 1}`;
+              }
+            } else {
+              const match = /^release\/v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/.exec(pr.head.ref);
+              if (!match) {
+                throw new Error('Release branch must be named release/vX.Y.Z');
+              }
+              const version = match[1];
+              tag = `v${version}`;
+              for (const file of ['package.json', 'src-tauri/tauri.conf.json']) {
+                const actual = JSON.parse(fs.readFileSync(file, 'utf8')).version;
+                if (actual !== version) {
+                  throw new Error(`${file}: expected ${version}, got ${actual}`);
+                }
               }
             }
 
-            const repo = context.repo;
-            const sha = pr.merge_commit_sha;
             let existingTag;
             try {
               existingTag = await github.rest.git.getRef({ ...repo, ref: `tags/${tag}` });
@@ -80,6 +115,7 @@ jobs:
                 target_commitish: sha,
                 name: `Notyra ${tag}`,
                 body: 'See the assets below to download Notyra for your platform.',
+                generate_release_notes: isRenovate,
                 draft: true,
                 prerelease: false,
               });
@@ -87,12 +123,14 @@ jobs:
             }
             core.setOutput('tag', tag);
             core.setOutput('release-id', String(release.id));
+            core.setOutput('auto-publish', String(isRenovate));
 
   # ------------------------------------------------------------------
   # macOS ビルド
   # ------------------------------------------------------------------
   release-macos:
     needs: prepare-release
+    if: needs.prepare-release.outputs.tag != ''
     runs-on: macos-latest
 
     steps:
@@ -113,6 +151,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+
+      - name: Set version from release tag
+        env:
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+        shell: bash
+        run: node scripts/set-release-version.mjs "$RELEASE_TAG"
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
@@ -170,6 +214,7 @@ jobs:
   # ------------------------------------------------------------------
   release-windows:
     needs: prepare-release
+    if: needs.prepare-release.outputs.tag != ''
     runs-on: windows-latest
 
     steps:
@@ -190,6 +235,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+
+      - name: Set version from release tag
+        env:
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+        shell: bash
+        run: node scripts/set-release-version.mjs "$RELEASE_TAG"
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
@@ -238,6 +289,7 @@ jobs:
   # ------------------------------------------------------------------
   release-linux:
     needs: prepare-release
+    if: needs.prepare-release.outputs.tag != ''
     runs-on: ubuntu-26.04
 
     steps:
@@ -269,6 +321,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      - name: Set version from release tag
+        env:
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+        shell: bash
+        run: node scripts/set-release-version.mjs "$RELEASE_TAG"
+
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
@@ -291,3 +349,28 @@ jobs:
           tagName: ${{ needs.prepare-release.outputs.tag }}
           releaseDraft: true
           prerelease: false
+
+  # ------------------------------------------------------------------
+  # 公開（Renovate の PR のみ。release/vX.Y.Z はドラフトを手動で公開する）
+  # ------------------------------------------------------------------
+  publish-release:
+    name: Publish release
+    needs: [prepare-release, release-macos, release-windows, release-linux]
+    if: needs.prepare-release.outputs.auto-publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+
+    steps:
+      - name: Publish release and trigger website build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.prepare-release.outputs.release-id }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api --method PATCH "repos/$GH_REPO/releases/$RELEASE_ID" -F draft=false -f make_latest=legacy --silent
+          # GITHUB_TOKEN で公開したリリースは release イベントを起動しないため、明示的に実行する
+          gh workflow run trigger-vercel-on-release.yml --ref "$RELEASE_TAG" -f tag="$RELEASE_TAG"
