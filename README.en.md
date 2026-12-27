@@ -140,6 +140,7 @@ See `RUN_UNSIGNED_APPS.en.md` for platform-specific instructions.
 
 Create change branches and `release/vX.Y.Z` branches from `main`, and target `main` in pull requests.
 CI runs on pull request creation and updates. Merging a release PR creates a tag, builds packages, and uploads them to a release draft.
+Renovate PRs are merged automatically except for major updates, and each merge publishes a patch release.
 See [Branch and release workflow (Japanese)](docs/release.md) for the procedure and migration from `develop`.
 
 ## Contribution

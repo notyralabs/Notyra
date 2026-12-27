@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        test-type: [lint, typecheck, test]
+        test-type: [lint, typecheck, test, build]
 
     steps:
       - name: Checkout
@@ -54,6 +54,10 @@ jobs:
       - name: Test
         if: matrix.test-type == 'test'
         run: pnpm run test
+
+      - name: Build
+        if: matrix.test-type == 'build'
+        run: pnpm run build:vite
 
   # ------------------------------------------------------------------
   # Rust バックエンド静的解析（cargo check + clippy）
