@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { idArb, runs } from '../../../../helpers/pluginArbitraries'
 
 // Feature: plugin-system, Property 7: レジストリ一覧の表示モデル

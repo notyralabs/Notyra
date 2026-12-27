@@ -67,8 +67,8 @@ describe('Feature: editor-undo-history-persistence, Property 1: Save/Restore rou
     views.length = 0
   })
 
-  it('property: save then restore returns json with correct doc and history field', () => {
-    fc.assert(
+  it('property: save then restore returns json with correct doc and history field', async () => {
+    await fc.assert(
       fc.property(
         filePathArb,
         docContentArb,
@@ -111,8 +111,8 @@ describe('Feature: editor-undo-history-persistence, Property 1: Save/Restore rou
     )
   })
 
-  it('property: restored state can be used to reconstruct EditorState with undo history', () => {
-    fc.assert(
+  it('property: restored state can be used to reconstruct EditorState with undo history', async () => {
+    await fc.assert(
       fc.property(
         filePathArb,
         docContentArb,
@@ -155,8 +155,8 @@ describe('Feature: editor-undo-history-persistence, Property 1: Save/Restore rou
     )
   })
 
-  it('property: multiple saves for same filePath overwrites with latest state', () => {
-    fc.assert(
+  it('property: multiple saves for same filePath overwrites with latest state', async () => {
+    await fc.assert(
       fc.property(
         filePathArb,
         docContentArb,
@@ -219,8 +219,8 @@ describe('Feature: editor-undo-history-persistence, Property 5: Content mismatch
     views.length = 0
   })
 
-  it('property: restoring with mismatched content returns undefined', () => {
-    fc.assert(
+  it('property: restoring with mismatched content returns undefined', async () => {
+    await fc.assert(
       fc.property(
         filePathArb,
         docContentArb,
@@ -256,8 +256,8 @@ describe('Feature: editor-undo-history-persistence, Property 5: Content mismatch
     )
   })
 
-  it('property: content mismatch removes the entry from cache', () => {
-    fc.assert(
+  it('property: content mismatch removes the entry from cache', async () => {
+    await fc.assert(
       fc.property(
         filePathArb,
         docContentArb,
@@ -298,8 +298,8 @@ describe('Feature: editor-undo-history-persistence, Property 5: Content mismatch
     )
   })
 
-  it('property: matching content succeeds while mismatched content fails', () => {
-    fc.assert(
+  it('property: matching content succeeds while mismatched content fails', async () => {
+    await fc.assert(
       fc.property(
         filePathArb,
         docContentArb,

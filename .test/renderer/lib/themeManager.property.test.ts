@@ -57,8 +57,8 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
   })
 
   describe('validateTheme returns true iff all required fields are present and valid', () => {
-    it('property: valid theme objects always pass validation', () => {
-      fc.assert(
+    it('property: valid theme objects always pass validation', async () => {
+      await fc.assert(
         fc.property(colorThemeArb, (theme) => {
           expect(validateTheme(theme)).toBe(true)
         }),
@@ -66,7 +66,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
       )
     })
 
-    it('property: objects missing or with empty id fail validation', () => {
+    it('property: objects missing or with empty id fail validation', async () => {
       const invalidIdArb = fc.oneof(
         // Empty string id
         fc.record({
@@ -92,7 +92,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
         })
       )
 
-      fc.assert(
+      await fc.assert(
         fc.property(invalidIdArb, (obj) => {
           expect(validateTheme(obj)).toBe(false)
         }),
@@ -100,7 +100,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
       )
     })
 
-    it('property: objects with empty or non-string name fail validation', () => {
+    it('property: objects with empty or non-string name fail validation', async () => {
       const invalidNameArb = fc.oneof(
         // Empty string name
         fc.record({
@@ -125,7 +125,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
         })
       )
 
-      fc.assert(
+      await fc.assert(
         fc.property(invalidNameArb, (obj) => {
           expect(validateTheme(obj)).toBe(false)
         }),
@@ -133,7 +133,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
       )
     })
 
-    it('property: objects with empty swatches or swatchesDark fail validation', () => {
+    it('property: objects with empty swatches or swatchesDark fail validation', async () => {
       const emptyArraysArb = fc.oneof(
         fc.record({
           id: fc.string({ minLength: 1 }),
@@ -153,7 +153,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
         })
       )
 
-      fc.assert(
+      await fc.assert(
         fc.property(emptyArraysArb, (obj) => {
           expect(validateTheme(obj)).toBe(false)
         }),
@@ -161,7 +161,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
       )
     })
 
-    it('property: objects with null or non-object light/dark fail validation', () => {
+    it('property: objects with null or non-object light/dark fail validation', async () => {
       const invalidLightDarkArb = fc.oneof(
         fc.record({
           id: fc.string({ minLength: 1 }),
@@ -189,7 +189,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
         })
       )
 
-      fc.assert(
+      await fc.assert(
         fc.property(invalidLightDarkArb, (obj) => {
           expect(validateTheme(obj)).toBe(false)
         }),
@@ -197,7 +197,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
       )
     })
 
-    it('property: non-object values (null, undefined, primitives) fail validation', () => {
+    it('property: non-object values (null, undefined, primitives) fail validation', async () => {
       const nonObjectArb = fc.oneof(
         fc.constant(null),
         fc.constant(undefined),
@@ -206,7 +206,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
         fc.boolean()
       )
 
-      fc.assert(
+      await fc.assert(
         fc.property(nonObjectArb, (val) => {
           expect(validateTheme(val)).toBe(false)
         }),
@@ -214,7 +214,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
       )
     })
 
-    it('property: for any random object, validateTheme matches manual field check', () => {
+    it('property: for any random object, validateTheme matches manual field check', async () => {
       const randomObjArb = fc.record({
         id: fc.oneof(
           fc.string(),
@@ -249,7 +249,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
         ) as fc.Arbitrary<unknown>,
       })
 
-      fc.assert(
+      await fc.assert(
         fc.property(randomObjArb, (obj) => {
           const d = obj as Record<string, unknown>
           const expected =
@@ -274,8 +274,8 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
   })
 
   describe('valid themes are added to custom list, invalid themes leave list unchanged', () => {
-    it('property: addCustomTheme with a valid theme makes it appear in loadCustomThemes', () => {
-      fc.assert(
+    it('property: addCustomTheme with a valid theme makes it appear in loadCustomThemes', async () => {
+      await fc.assert(
         fc.property(colorThemeArb, (theme) => {
           localStorage.removeItem(CUSTOM_THEMES_KEY)
 
@@ -290,7 +290,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
       )
     })
 
-    it('property: invalid objects guarded by validateTheme do not modify the custom themes list', () => {
+    it('property: invalid objects guarded by validateTheme do not modify the custom themes list', async () => {
       const invalidThemeArb = fc.oneof(
         // Empty id
         fc.record({
@@ -334,7 +334,7 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
         })
       )
 
-      fc.assert(
+      await fc.assert(
         fc.property(invalidThemeArb, (obj) => {
           localStorage.removeItem(CUSTOM_THEMES_KEY)
 
@@ -352,8 +352,8 @@ describe('Feature: settings-window, Property 1: Theme validation correctness', (
       )
     })
 
-    it('property: adding a theme with duplicate id replaces the existing one', () => {
-      fc.assert(
+    it('property: adding a theme with duplicate id replaces the existing one', async () => {
+      await fc.assert(
         fc.property(
           colorThemeArb,
           fc.string({ minLength: 1, maxLength: 30 }).filter(s => s.length > 0),
@@ -396,8 +396,8 @@ describe('Feature: settings-window, Property 3: Theme deletion with fallback', (
   })
 
   describe('removeCustomTheme removes the theme from the list', () => {
-    it('property: for any custom theme list and any theme in that list, deletion removes that theme id', () => {
-      fc.assert(
+    it('property: for any custom theme list and any theme in that list, deletion removes that theme id', async () => {
+      await fc.assert(
         fc.property(
           uniqueThemeListArb.chain(themes => {
             const index = fc.integer({ min: 0, max: themes.length - 1 })
@@ -419,8 +419,8 @@ describe('Feature: settings-window, Property 3: Theme deletion with fallback', (
       )
     })
 
-    it('property: deletion preserves all other themes in the list', () => {
-      fc.assert(
+    it('property: deletion preserves all other themes in the list', async () => {
+      await fc.assert(
         fc.property(
           uniqueThemeListArb
             .filter(t => t.length >= 2)
@@ -447,8 +447,8 @@ describe('Feature: settings-window, Property 3: Theme deletion with fallback', (
       )
     })
 
-    it('property: deleting a non-existent id leaves the list unchanged', () => {
-      fc.assert(
+    it('property: deleting a non-existent id leaves the list unchanged', async () => {
+      await fc.assert(
         fc.property(
           uniqueThemeListArb,
           fc
@@ -471,8 +471,8 @@ describe('Feature: settings-window, Property 3: Theme deletion with fallback', (
   })
 
   describe('Active theme deletion triggers fallback to gray', () => {
-    it('property: if deleted theme was active colorTheme, fallback sets colorTheme to gray', () => {
-      fc.assert(
+    it('property: if deleted theme was active colorTheme, fallback sets colorTheme to gray', async () => {
+      await fc.assert(
         fc.property(
           uniqueThemeListArb.chain(themes => {
             const index = fc.integer({ min: 0, max: themes.length - 1 })
@@ -511,8 +511,8 @@ describe('Feature: settings-window, Property 3: Theme deletion with fallback', (
       )
     })
 
-    it('property: if deleted theme was NOT active colorTheme, colorTheme remains unchanged', () => {
-      fc.assert(
+    it('property: if deleted theme was NOT active colorTheme, colorTheme remains unchanged', async () => {
+      await fc.assert(
         fc.property(
           uniqueThemeListArb
             .filter(t => t.length >= 2)

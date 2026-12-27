@@ -15,7 +15,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { cleanup, screen, fireEvent } from '@testing-library/react'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { renderWithProviders } from '../../helpers/test-app-provider'
 import { FontFamilySelector } from '@/renderer/components/FontFamilySelector'
 import {
@@ -270,8 +270,8 @@ describe('Preservation Property: FontOptionItem applies correct inline fontFamil
    *
    * Tests the buildFontFamilyValue logic indirectly via the component style.
    */
-  it('font name with spaces is correctly quoted in inline style (property-based)', () => {
-    fc.assert(
+  it('font name with spaces is correctly quoted in inline style (property-based)', async () => {
+    await fc.assert(
       fc.property(fontNameArb, (fontName) => {
         // The FontOptionItem component applies: style={{ fontFamily: `"${fontName}", sans-serif` }}
         // Verify the expected style format
@@ -370,13 +370,13 @@ describe('Preservation Property: PresetSection updates both English and Japanese
    * Property-based test: For all valid preset font pairs, the PresetSection
    * always sets both fonts atomically. Verify the preset option becomes selected.
    */
-  it('preset selection marks the preset as selected (aria-selected)', () => {
+  it('preset selection marks the preset as selected (aria-selected)', async () => {
     // Use the non-system presets (those without commas in fontEn)
     const validPresets = builtinFonts.filter(
       f => !f.fontEn.replace(/"/g, '').includes(',')
     )
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...validPresets),
         (preset) => {
@@ -433,8 +433,8 @@ describe('Preservation Property: Body text uses --font-sans and code uses --font
    * Since jsdom doesn't resolve CSS variables, we verify the CSS structure:
    * The --font-sans variable is set on :root via applyFontPerLanguage().
    */
-  it('applyFontPerLanguage sets --font-sans on document root with correct composed value', () => {
-    fc.assert(
+  it('applyFontPerLanguage sets --font-sans on document root with correct composed value', async () => {
+    await fc.assert(
       fc.property(fontNameArb, fontNameArb, (fontEn, fontJa) => {
         applyFontPerLanguage(fontEn, fontJa)
 
@@ -465,8 +465,8 @@ describe('Preservation Property: Body text uses --font-sans and code uses --font
    *
    * Structural test: verify --font-mono is independent of --font-sans.
    */
-  it('--font-mono is not affected by --font-sans changes', () => {
-    fc.assert(
+  it('--font-mono is not affected by --font-sans changes', async () => {
+    await fc.assert(
       fc.property(fontNameArb, fontNameArb, (fontEn, fontJa) => {
         // Set a known --font-mono value
         document.documentElement.style.setProperty('--font-mono', '"Fira Code", monospace')
@@ -492,8 +492,8 @@ describe('Preservation Property: Body text uses --font-sans and code uses --font
    * Property: buildFontFamilyValue correctly composes font-family strings
    * for all font name combinations. Names with spaces are quoted.
    */
-  it('buildFontFamilyValue correctly quotes fonts with spaces and composes value', () => {
-    fc.assert(
+  it('buildFontFamilyValue correctly quotes fonts with spaces and composes value', async () => {
+    await fc.assert(
       fc.property(fontNameArb, fontNameArb, (fontEn, fontJa) => {
         const result = buildFontFamilyValue(fontEn, fontJa)
 

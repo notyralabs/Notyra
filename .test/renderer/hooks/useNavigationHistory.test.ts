@@ -515,8 +515,8 @@ describe('useNavigationHistory', () => {
       ),
     })
 
-    it('property: push operations on one root do not affect another root', () => {
-      fc.assert(
+    it('property: push operations on one root do not affect another root', async () => {
+      await fc.assert(
         fc.property(twoRootOpsArb, ({ root1Paths, root2Paths }) => {
           localStorage.clear()
 
@@ -574,8 +574,8 @@ describe('useNavigationHistory', () => {
         return pathsArb
       })
 
-    it('property: history pushed to hook persists and is restored on new hook mount', () => {
-      fc.assert(
+    it('property: history pushed to hook persists and is restored on new hook mount', async () => {
+      await fc.assert(
         fc.property(validHistoryArb, (paths) => {
           localStorage.clear()
 
@@ -621,8 +621,8 @@ describe('useNavigationHistory', () => {
    * the hook initializes without throwing and falls back to empty state.
    */
   describe('Feature: navigation-history, Property 10: 不正データへの耐性', () => {
-    it('property: random strings in localStorage do not crash the hook', () => {
-      fc.assert(
+    it('property: random strings in localStorage do not crash the hook', async () => {
+      await fc.assert(
         fc.property(fc.string({ minLength: 0, maxLength: 200 }), (randomData) => {
           localStorage.clear()
           localStorage.setItem(STORAGE_KEY, randomData)
@@ -647,8 +647,8 @@ describe('useNavigationHistory', () => {
       )
     })
 
-    it('property: random JSON objects in localStorage do not crash the hook', () => {
-      fc.assert(
+    it('property: random JSON objects in localStorage do not crash the hook', async () => {
+      await fc.assert(
         fc.property(fc.jsonValue(), (randomJson) => {
           localStorage.clear()
           localStorage.setItem(STORAGE_KEY, JSON.stringify(randomJson))

@@ -70,8 +70,8 @@ const fullHistoryStateArb: fc.Arbitrary<HistoryState> = fc
  * **Validates: Requirements 1.1, 1.2**
  */
 describe('Feature: navigation-history, Property 1: Push はカーソル以降を切り捨てて末尾に追加する', () => {
-  it('property: push truncates entries after cursor and appends new filePath at the end', () => {
-    fc.assert(
+  it('property: push truncates entries after cursor and appends new filePath at the end', async () => {
+    await fc.assert(
       fc.property(historyStateArb, filePathArb, (state, filePath) => {
         // Skip if duplicate (Property 2 covers that case)
         if (state.entries[state.cursor] === filePath) return
@@ -99,8 +99,8 @@ describe('Feature: navigation-history, Property 1: Push はカーソル以降を
     )
   })
 
-  it('property: push on initial (empty) state creates single-entry history', () => {
-    fc.assert(
+  it('property: push on initial (empty) state creates single-entry history', async () => {
+    await fc.assert(
       fc.property(filePathArb, (filePath) => {
         const initial = createInitialState()
         const result = pushEntry(initial, filePath)
@@ -122,8 +122,8 @@ describe('Feature: navigation-history, Property 1: Push はカーソル以降を
  * **Validates: Requirements 1.3**
  */
 describe('Feature: navigation-history, Property 2: 重複エントリの抑制', () => {
-  it('property: pushing the same filePath as current cursor entry returns the same state reference', () => {
-    fc.assert(
+  it('property: pushing the same filePath as current cursor entry returns the same state reference', async () => {
+    await fc.assert(
       fc.property(historyStateArb, (state) => {
         const currentFilePath = state.entries[state.cursor]
         const result = pushEntry(state, currentFilePath)
@@ -145,8 +145,8 @@ describe('Feature: navigation-history, Property 2: 重複エントリの抑制',
  * **Validates: Requirements 1.4, 1.5**
  */
 describe('Feature: navigation-history, Property 3: 最大サイズ不変条件', () => {
-  it('property: entries.length never exceeds MAX_HISTORY_SIZE after any sequence of pushes', () => {
-    fc.assert(
+  it('property: entries.length never exceeds MAX_HISTORY_SIZE after any sequence of pushes', async () => {
+    await fc.assert(
       fc.property(
         fc.array(filePathArb, { minLength: 1, maxLength: 200 }),
         (filePaths) => {
@@ -162,8 +162,8 @@ describe('Feature: navigation-history, Property 3: 最大サイズ不変条件',
     )
   })
 
-  it('property: pushing onto a full history (100 entries, cursor at end) removes oldest and adjusts cursor', () => {
-    fc.assert(
+  it('property: pushing onto a full history (100 entries, cursor at end) removes oldest and adjusts cursor', async () => {
+    await fc.assert(
       fc.property(fullHistoryStateArb, filePathArb, (state, filePath) => {
         // Set cursor to end to avoid truncation of entries after cursor
         const fullState: HistoryState = {
@@ -201,8 +201,8 @@ describe('Feature: navigation-history, Property 3: 最大サイズ不変条件',
  * **Validates: Requirements 2.2, 3.2**
  */
 describe('Feature: navigation-history, Property 4: ナビゲーション可否の正確性', () => {
-  it('property: canGoBack is equivalent to cursor > 0', () => {
-    fc.assert(
+  it('property: canGoBack is equivalent to cursor > 0', async () => {
+    await fc.assert(
       fc.property(historyStateArb, (state) => {
         expect(canGoBack(state)).toBe(state.cursor > 0)
       }),
@@ -210,8 +210,8 @@ describe('Feature: navigation-history, Property 4: ナビゲーション可否�
     )
   })
 
-  it('property: canGoForward is equivalent to cursor < entries.length - 1', () => {
-    fc.assert(
+  it('property: canGoForward is equivalent to cursor < entries.length - 1', async () => {
+    await fc.assert(
       fc.property(historyStateArb, (state) => {
         expect(canGoForward(state)).toBe(state.cursor < state.entries.length - 1)
       }),
@@ -234,8 +234,8 @@ describe('Feature: navigation-history, Property 4: ナビゲーション可否�
  * **Validates: Requirements 2.1**
  */
 describe('Feature: navigation-history, Property 5: GoBack はカーソルを1つ前に移動する', () => {
-  it('property: goBack decrements cursor by 1 and the entry at new cursor matches entries[cursor - 1]', () => {
-    fc.assert(
+  it('property: goBack decrements cursor by 1 and the entry at new cursor matches entries[cursor - 1]', async () => {
+    await fc.assert(
       fc.property(goBackableStateArb, (state) => {
         const result = goBack(state)
 
@@ -252,8 +252,8 @@ describe('Feature: navigation-history, Property 5: GoBack はカーソルを1つ
     )
   })
 
-  it('property: goBack on state where cursor is 0 returns same state', () => {
-    fc.assert(
+  it('property: goBack on state where cursor is 0 returns same state', async () => {
+    await fc.assert(
       fc.property(
         fc.array(filePathArb, { minLength: 1, maxLength: 50 }).map(entries => ({
           entries,
@@ -277,8 +277,8 @@ describe('Feature: navigation-history, Property 5: GoBack はカーソルを1つ
  * **Validates: Requirements 3.1**
  */
 describe('Feature: navigation-history, Property 6: GoForward はカーソルを1つ後に移動する', () => {
-  it('property: goForward increments cursor by 1 and the entry at new cursor matches entries[cursor + 1]', () => {
-    fc.assert(
+  it('property: goForward increments cursor by 1 and the entry at new cursor matches entries[cursor + 1]', async () => {
+    await fc.assert(
       fc.property(goForwardableStateArb, (state) => {
         const result = goForward(state)
 
@@ -295,8 +295,8 @@ describe('Feature: navigation-history, Property 6: GoForward はカーソルを1
     )
   })
 
-  it('property: goForward on state where cursor is at end returns same state', () => {
-    fc.assert(
+  it('property: goForward on state where cursor is at end returns same state', async () => {
+    await fc.assert(
       fc.property(
         fc.array(filePathArb, { minLength: 1, maxLength: 50 }).map(entries => ({
           entries,

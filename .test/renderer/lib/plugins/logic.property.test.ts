@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import semver from 'semver'
 import { expect, it } from 'vitest'
 import {
@@ -22,8 +22,8 @@ import { resolveKeybindings } from '@/renderer/lib/plugins/keybindings'
 import { diffConsent } from '@/renderer/lib/plugins/permissionDiff'
 
 // Feature: plugin-system, Property 5: リポジトリ指定の解析
-it('Property 5: normalizes repository URL variants and rejects malformed specs', () => {
-  fc.assert(
+it('Property 5: normalizes repository URL variants and rejects malformed specs', async () => {
+  await fc.assert(
     fc.property(
       idArb,
       idArb,
@@ -53,8 +53,8 @@ const entriesArb = fc.uniqueArray(
   { selector: e => e.id, maxLength: 12 }
 )
 // Feature: plugin-system, Property 8: レジストリのラウンドトリップ
-it('Property 8: round-trips registry entries and rejects any malformed entry', () => {
-  fc.assert(
+it('Property 8: round-trips registry entries and rejects any malformed entry', async () => {
+  await fc.assert(
     fc.property(
       entriesArb,
       fc.constantFrom('id', 'name', 'description', 'author', 'repo'),
@@ -99,8 +99,8 @@ it('Property 8: round-trips registry entries and rejects any malformed entry', (
   )
 })
 
-it('registry search preserves source order and matches only name or description', () => {
-  fc.assert(
+it('registry search preserves source order and matches only name or description', async () => {
+  await fc.assert(
     fc.property(entriesArb, fc.string(), (entries, query) => {
       const q = query.trim().toLowerCase()
       expect(filterRegistry(entries, query)).toEqual(
@@ -115,8 +115,8 @@ it('registry search preserves source order and matches only name or description'
 })
 
 // Feature: plugin-system, Property 9: 互換判定は node-semver と一致する
-it('Property 9: compatibility follows semver including prereleases and invalid ranges', () => {
-  fc.assert(
+it('Property 9: compatibility follows semver including prereleases and invalid ranges', async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.string(),
@@ -136,8 +136,8 @@ it('Property 9: compatibility follows semver including prereleases and invalid r
 })
 
 // Feature: plugin-system, Property 26: 更新の検出
-it('Property 26: detects only strictly newer versions', () => {
-  fc.assert(
+it('Property 26: detects only strictly newer versions', async () => {
+  await fc.assert(
     fc.property(versionArb, versionArb, (latest, current) => {
       expect(isNewerVersion(latest, current)).toBe(semver.gt(latest, current))
     }),
@@ -146,8 +146,8 @@ it('Property 26: detects only strictly newer versions', () => {
 })
 
 // Feature: plugin-system, Property 10: 読み込み対象の決定
-it('Property 10: selects exactly eligible plugins without mutating state', () => {
-  fc.assert(
+it('Property 10: selects exactly eligible plugins without mutating state', async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.tuple(
@@ -202,8 +202,8 @@ it('Property 10: selects exactly eligible plugins without mutating state', () =>
 })
 
 // Feature: plugin-system, Property 27: 更新時の同意差分
-it('Property 27: removes revoked consent and reports only newly declared capabilities', () => {
-  fc.assert(
+it('Property 27: removes revoked consent and reports only newly declared capabilities', async () => {
+  await fc.assert(
     fc.property(
       permissionsArb,
       destinationsArb,
@@ -223,8 +223,8 @@ it('Property 27: removes revoked consent and reports only newly declared capabil
 })
 
 // Feature: plugin-system, Property 36: キーバインドの優先順位
-it('Property 36: builtins win and every losing binding names its winner', () => {
-  fc.assert(
+it('Property 36: builtins win and every losing binding names its winner', async () => {
+  await fc.assert(
     fc.property(
       fc.subarray(['Ctrl-a', 'Ctrl-b', 'Ctrl-c']),
       fc.array(fc.constantFrom('Ctrl-a', 'Ctrl-b', 'Ctrl-c', 'Ctrl-d'), {
