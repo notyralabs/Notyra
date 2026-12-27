@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { permissionsArb, runs } from '../../../../helpers/pluginArbitraries'
 import i18n from 'i18next'
 import { permissionKey } from '@/renderer/components/settings/plugins/ConsentDialog'
 
 // Feature: plugin-system, Property 11: Consent_Dialog の表示内容
-it('Property 11: displays metadata, permission descriptions, purposes and classified destinations', () => {
-  fc.assert(
+it('Property 11: displays metadata, permission descriptions, purposes and classified destinations', async () => {
+  await fc.assert(
     fc.property(
       permissionsArb,
       fc.string(),

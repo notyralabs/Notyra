@@ -1,5 +1,5 @@
 import { EditorState } from '@codemirror/state'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import {
   idArb,
   permissionsArb,
@@ -128,8 +128,8 @@ it('Property 15: opens only http, https and mailto URLs', async () => {
 })
 
 // Feature: plugin-system, Property 31: ID の接頭辞付与
-it('Property 31: qualifies command and panel IDs exactly once', () => {
-  fc.assert(
+it('Property 31: qualifies command and panel IDs exactly once', async () => {
+  await fc.assert(
     fc.property(idArb, local => {
       const s = setup()
       s.api.commands.register({ id: local, title: local, run: () => {} })

@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { remark } from 'remark'
 import remarkGfm from 'remark-gfm'
 import remarkGithubAlerts from 'remark-github-alerts'

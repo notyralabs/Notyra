@@ -39,8 +39,7 @@ export type MarkdownPluginAttacher = {
 
 /** unified の Pluggable（Plugin 単体、または `[plugin, ...options]`）と互換 */
 export type MarkdownPluggable =
-  | MarkdownPluginAttacher
-  | [MarkdownPluginAttacher, ...unknown[]]
+  MarkdownPluginAttacher | [MarkdownPluginAttacher, ...unknown[]]
 
 // ---------------------------------------------------------------------------
 // 拡張ポイントの入力

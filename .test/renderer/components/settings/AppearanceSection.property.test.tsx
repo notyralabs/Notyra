@@ -104,8 +104,8 @@ describe('Feature: settings-window, Property 2: Theme rendering completeness', (
   })
 
   describe('Each theme displays localized name and swatch colors', () => {
-    it('property: all custom themes show their localized name (English) in the rendered output', () => {
-      fc.assert(
+    it('property: all custom themes show their localized name (English) in the rendered output', async () => {
+      await fc.assert(
         fc.property(customThemeListArb, (customThemes) => {
           localStorage.clear()
           localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify(customThemes))
@@ -133,8 +133,8 @@ describe('Feature: settings-window, Property 2: Theme rendering completeness', (
       )
     })
 
-    it('property: each theme option displays swatch colors as background styles (light mode)', () => {
-      fc.assert(
+    it('property: each theme option displays swatch colors as background styles (light mode)', async () => {
+      await fc.assert(
         fc.property(customThemeListArb, (customThemes) => {
           localStorage.clear()
           document.documentElement.classList.remove('dark')
@@ -170,8 +170,8 @@ describe('Feature: settings-window, Property 2: Theme rendering completeness', (
       )
     })
 
-    it('property: in dark mode, swatchesDark colors are rendered instead of swatches', () => {
-      fc.assert(
+    it('property: in dark mode, swatchesDark colors are rendered instead of swatches', async () => {
+      await fc.assert(
         fc.property(customThemeListArb, (customThemes) => {
           localStorage.clear()
           document.documentElement.classList.add('dark')
@@ -209,8 +209,8 @@ describe('Feature: settings-window, Property 2: Theme rendering completeness', (
   })
 
   describe('Active theme has aria-selected="true", non-active have "false"', () => {
-    it('property: the active custom theme has aria-selected="true" and others have "false"', () => {
-      fc.assert(
+    it('property: the active custom theme has aria-selected="true" and others have "false"', async () => {
+      await fc.assert(
         fc.property(
           customThemeListArb.chain(themes => {
             const indexArb = fc.integer({ min: 0, max: themes.length - 1 })
@@ -247,8 +247,8 @@ describe('Feature: settings-window, Property 2: Theme rendering completeness', (
       )
     })
 
-    it('property: builtin themes also respect aria-selected based on colorTheme setting', () => {
-      fc.assert(
+    it('property: builtin themes also respect aria-selected based on colorTheme setting', async () => {
+      await fc.assert(
         fc.property(
           fc.constantFrom(...builtinThemes.map(t => t.id)),
           (activeId) => {

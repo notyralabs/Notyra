@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import semver from 'semver'
 import { expect, it } from 'vitest'
 import { featureArb, manifestArb, runs, settingArb, versionArb } from '../../helpers/pluginArbitraries'
@@ -6,8 +6,8 @@ import { parseManifest, printManifest } from '@/shared/plugin/manifest'
 import { resolveSettingValue, validateSettingValue } from '@/shared/plugin/settingsSchema'
 
 // Feature: plugin-system, Property 1: マニフェストのラウンドトリップ
-it('Property 1: round-trips feature and theme manifests', () => {
-  fc.assert(fc.property(manifestArb, m => {
+it('Property 1: round-trips feature and theme manifests', async () => {
+  await fc.assert(fc.property(manifestArb, m => {
     const json = printManifest(m)
     expect(parseManifest(json)).toEqual({ ok: true, value: m })
     expect(json).toBe(JSON.stringify(JSON.parse(json), null, 2))
@@ -15,8 +15,8 @@ it('Property 1: round-trips feature and theme manifests', () => {
 })
 
 // Feature: plugin-system, Property 2: マニフェストの項目値の受理規則
-it('Property 2: accepts only valid IDs, versions, ranges and destinations', () => {
-  fc.assert(fc.property(featureArb, fc.oneof(fc.string(), versionArb), (s, candidate) => {
+it('Property 2: accepts only valid IDs, versions, ranges and destinations', async () => {
+  await fc.assert(fc.property(featureArb, fc.oneof(fc.string(), versionArb), (s, candidate) => {
     const base = JSON.parse(printManifest(s))
     for (const [field, value, valid] of [
       ['name', s.id, true], ['name', `@scope/${s.id}`, false],
@@ -34,8 +34,8 @@ it('Property 2: accepts only valid IDs, versions, ranges and destinations', () =
 })
 
 // Feature: plugin-system, Property 3: マニフェストのエラー報告
-it('Property 3: aggregates independent faults with category, field and value', () => {
-  fc.assert(fc.property(featureArb, fc.subarray(['id', 'version', 'main', 'permission'] as const, { minLength: 1 }), (m, faults) => {
+it('Property 3: aggregates independent faults with category, field and value', async () => {
+  await fc.assert(fc.property(featureArb, fc.subarray(['id', 'version', 'main', 'permission'] as const, { minLength: 1 }), (m, faults) => {
     const input = JSON.parse(printManifest(m))
     const errors = []
     if (faults.includes('id')) { input.name = `@scope/${m.id}`; errors.push({ category: 'value', field: 'name', value: input.name }) }
@@ -49,8 +49,8 @@ it('Property 3: aggregates independent faults with category, field and value', (
 })
 
 // Feature: plugin-system, Property 4: 未知の項目の無視
-it('Property 4: ignores unknown fields on valid and invalid manifests', () => {
-  fc.assert(fc.property(manifestArb, fc.jsonValue(), fc.boolean(), (m, value, invalid) => {
+it('Property 4: ignores unknown fields on valid and invalid manifests', async () => {
+  await fc.assert(fc.property(manifestArb, fc.jsonValue(), fc.boolean(), (m, value, invalid) => {
     const input = JSON.parse(printManifest(m))
     if (invalid) input.version = 'invalid'
     const before = parseManifest(JSON.stringify(input))
@@ -60,8 +60,8 @@ it('Property 4: ignores unknown fields on valid and invalid manifests', () => {
 })
 
 // Feature: plugin-system, Property 37: Plugin_Settings の値の検証と既定値
-it('Property 37: validates values and uses defaults for missing or invalid stored data', () => {
-  fc.assert(fc.property(settingArb, fc.oneof(fc.jsonValue(), fc.constant(NaN), fc.constant(Infinity), fc.constant(undefined)), (d, v) => {
+it('Property 37: validates values and uses defaults for missing or invalid stored data', async () => {
+  await fc.assert(fc.property(settingArb, fc.oneof(fc.jsonValue(), fc.constant(NaN), fc.constant(Infinity), fc.constant(undefined)), (d, v) => {
     const valid = d.type === 'string' ? typeof v === 'string' : d.type === 'boolean' ? typeof v === 'boolean' : d.type === 'select' ? typeof v === 'string' && d.options.some(o => o.value === v) : (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)))
     expect(validateSettingValue(d, v).ok).toBe(valid)
     expect(resolveSettingValue(d, undefined)).toBe(d.default)
@@ -71,8 +71,8 @@ it('Property 37: validates values and uses defaults for missing or invalid store
 })
 
 // Feature: plugin-system, Property 38: Plugin_Settings のラウンドトリップ
-it('Property 38: preserves every setting type through JSON persistence', () => {
-  fc.assert(fc.property(settingArb, d => {
+it('Property 38: preserves every setting type through JSON persistence', async () => {
+  await fc.assert(fc.property(settingArb, d => {
     expect(resolveSettingValue(d, JSON.parse(JSON.stringify(d.default)))).toEqual(d.default === 0 ? 0 : d.default)
   }), runs)
 })

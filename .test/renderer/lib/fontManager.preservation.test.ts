@@ -37,11 +37,11 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
   })
 
   describe('Property: --font-sans is set with correct font-family stacking (Req 3.2)', () => {
-    it('property: for all font pairs, --font-sans contains both fonts and sans-serif', () => {
+    it('property: for all font pairs, --font-sans contains both fonts and sans-serif', async () => {
       const enFonts = ['Geist', 'Inter', 'Arial', 'Verdana']
       const jaFonts = ['Kosugi Maru', 'Noto Sans JP', 'M PLUS Rounded 1c']
 
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.constantFrom(...enFonts),
           fc.constantFrom(...jaFonts),
@@ -63,8 +63,8 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
       )
     })
 
-    it('property: for all builtin presets, --font-sans is correctly set', () => {
-      fc.assert(
+    it('property: for all builtin presets, --font-sans is correctly set', async () => {
+      await fc.assert(
         fc.property(
           fc.constantFrom(...builtinFonts),
           (preset) => {
@@ -87,11 +87,11 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
   })
 
   describe('Property: English font comes first in font-family stack for Latin priority (Req 3.1, 3.3)', () => {
-    it('property: for all font pairs, English font appears before Japanese font', () => {
+    it('property: for all font pairs, English font appears before Japanese font', async () => {
       const enFonts = ['Geist', 'Inter']
       const jaFonts = ['Kosugi Maru', 'Noto Sans JP', 'M PLUS Rounded 1c']
 
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.constantFrom(...enFonts),
           fc.constantFrom(...jaFonts),
@@ -108,11 +108,11 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
       )
     })
 
-    it('property: English font with unicode-range ordering is preserved via stacking order', () => {
+    it('property: English font with unicode-range ordering is preserved via stacking order', async () => {
       const enFonts = ['Geist', 'Inter']
       const jaFonts = ['Kosugi Maru', 'Noto Sans JP', 'M PLUS Rounded 1c']
 
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.constantFrom(...enFonts),
           fc.constantFrom(...jaFonts),
@@ -137,11 +137,11 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
   })
 
   describe('Property: No orphaned style elements after migration (Req 3.4)', () => {
-    it('property: calling applyFontPerLanguage removes any legacy @font-face style element', () => {
+    it('property: calling applyFontPerLanguage removes any legacy @font-face style element', async () => {
       const enFonts = ['Geist', 'Inter']
       const jaFonts = ['Kosugi Maru', 'Noto Sans JP', 'M PLUS Rounded 1c']
 
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.constantFrom(...enFonts),
           fc.constantFrom(...jaFonts),
@@ -163,11 +163,11 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
       )
     })
 
-    it('property: calling applyFontPerLanguage multiple times does not accumulate elements', () => {
+    it('property: calling applyFontPerLanguage multiple times does not accumulate elements', async () => {
       const enFonts = ['Geist', 'Inter']
       const jaFonts = ['Kosugi Maru', 'Noto Sans JP', 'M PLUS Rounded 1c']
 
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.array(
             fc.tuple(fc.constantFrom(...enFonts), fc.constantFrom(...jaFonts)),
@@ -189,7 +189,7 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
   })
 
   describe('Property: buildFontFamilyValue output format unchanged (Req 3.5)', () => {
-    it('property: buildFontFamilyValue produces correct "en, ja, sans-serif" format', () => {
+    it('property: buildFontFamilyValue produces correct "en, ja, sans-serif" format', async () => {
       const fontNames = [
         'Geist',
         'Inter',
@@ -199,7 +199,7 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
         'Arial',
       ]
 
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.constantFrom(...fontNames),
           fc.constantFrom(...fontNames),
@@ -227,7 +227,7 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
       )
     })
 
-    it('property: font names with spaces are correctly quoted', () => {
+    it('property: font names with spaces are correctly quoted', async () => {
       const fontsWithSpaces = [
         'Kosugi Maru',
         'Noto Sans JP',
@@ -236,7 +236,7 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
         'Yu Gothic UI',
       ]
 
-      fc.assert(
+      await fc.assert(
         fc.property(fc.constantFrom(...fontsWithSpaces), (font) => {
           const resultAsEn = buildFontFamilyValue(font, 'Geist')
           expect(resultAsEn).toContain(`"${font}"`)
@@ -248,10 +248,10 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
       )
     })
 
-    it('property: font names without spaces are NOT double-quoted', () => {
+    it('property: font names without spaces are NOT double-quoted', async () => {
       const fontsWithoutSpaces = ['Geist', 'Inter', 'Arial', 'Verdana']
 
-      fc.assert(
+      await fc.assert(
         fc.property(fc.constantFrom(...fontsWithoutSpaces), (font) => {
           const result = buildFontFamilyValue(font, font)
           expect(result).not.toContain(`"${font}"`)
@@ -261,7 +261,7 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
       )
     })
 
-    it('property: randomly generated font names with spaces are always quoted', () => {
+    it('property: randomly generated font names with spaces are always quoted', async () => {
       const fontWithSpace = fc
         .tuple(
           fc.string({ minLength: 1, maxLength: 10 }).filter(s => /^[A-Za-z]+$/.test(s)),
@@ -269,7 +269,7 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
         )
         .map(([a, b]) => `${a} ${b}`)
 
-      fc.assert(
+      await fc.assert(
         fc.property(fontWithSpace, fontWithSpace, (en, ja) => {
           const result = buildFontFamilyValue(en, ja)
           expect(result).toContain(`"${en}"`)
@@ -293,10 +293,10 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
       expect(fontSans).toContain('sans-serif')
     })
 
-    it('property: for any undefined fontEn, DEFAULT_FONT_EN is used', () => {
+    it('property: for any undefined fontEn, DEFAULT_FONT_EN is used', async () => {
       const jaFonts = ['Kosugi Maru', 'Noto Sans JP', 'M PLUS Rounded 1c']
 
-      fc.assert(
+      await fc.assert(
         fc.property(fc.constantFrom(...jaFonts), (jaFont) => {
           document.documentElement.style.removeProperty('--font-sans')
 
@@ -311,10 +311,10 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
       )
     })
 
-    it('property: for any undefined fontJa, DEFAULT_FONT_JA is used', () => {
+    it('property: for any undefined fontJa, DEFAULT_FONT_JA is used', async () => {
       const enFonts = ['Geist', 'Inter']
 
-      fc.assert(
+      await fc.assert(
         fc.property(fc.constantFrom(...enFonts), (enFont) => {
           document.documentElement.style.removeProperty('--font-sans')
 
@@ -331,10 +331,10 @@ describe('Preservation: Existing Font Application Behavior Unchanged', () => {
   })
 
   describe('All builtin presets resolve and apply correctly (Req 3.5)', () => {
-    it('property: all non-system presets apply fonts with both En and Ja in --font-sans', () => {
+    it('property: all non-system presets apply fonts with both En and Ja in --font-sans', async () => {
       const nonSystemPresets = builtinFonts.filter(p => p.id !== 'system')
 
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.constantFrom(...nonSystemPresets),
           (preset) => {

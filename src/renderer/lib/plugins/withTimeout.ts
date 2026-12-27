@@ -8,8 +8,7 @@
  */
 
 export type RunWithTimeoutResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: unknown; timedOut: boolean }
+  { ok: true; value: T } | { ok: false; error: unknown; timedOut: boolean }
 
 export class PluginTimeoutError extends Error {
   readonly timeoutMs: number

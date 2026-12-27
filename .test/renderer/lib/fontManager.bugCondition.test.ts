@@ -90,8 +90,8 @@ describe('Bug Condition: 日本語フォントが--font-sansに直接含まれ�
   })
 
   describe('Property: for all builtin preset font pairs, --font-sans contains both font names', () => {
-    it('property: Japanese font name is always present in --font-sans', () => {
-      fc.assert(
+    it('property: Japanese font name is always present in --font-sans', async () => {
+      await fc.assert(
         fc.property(
           fc.constantFrom(...englishFonts),
           fc.constantFrom(...japaneseFonts),
@@ -111,8 +111,8 @@ describe('Bug Condition: 日本語フォントが--font-sansに直接含まれ�
       )
     })
 
-    it('property: --font-sans always has format "enFont, jaFont, sans-serif"', () => {
-      fc.assert(
+    it('property: --font-sans always has format "enFont, jaFont, sans-serif"', async () => {
+      await fc.assert(
         fc.property(
           fc.constantFrom(...englishFonts),
           fc.constantFrom(...japaneseFonts),

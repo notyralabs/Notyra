@@ -18,7 +18,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { useAnimatedNoteList } from '@/renderer/hooks/useAnimatedNoteList'
 import { ANIMATION_DURATION_MS } from '@/renderer/lib/noteListAnimation'
 import type { MarkdownNoteMeta } from '@/shared/types'
@@ -67,8 +67,8 @@ describe('Preservation Property: Non-buggy delete operations (notes.length ≤ 2
     vi.useRealTimers()
   })
 
-  it('exit animation completes in exactly ANIMATION_DURATION_MS and entry is removed from displayEntries', () => {
-    fc.assert(
+  it('exit animation completes in exactly ANIMATION_DURATION_MS and entry is removed from displayEntries', async () => {
+    await fc.assert(
       fc.property(notesArb, (notes) => {
         fc.pre(notes.length >= 2)
 
@@ -149,8 +149,8 @@ describe('Preservation Property: Non-buggy delete operations (notes.length ≤ 2
     )
   })
 
-  it('onNoteRemovalComplete is called exactly once with the deleted note filePath', () => {
-    fc.assert(
+  it('onNoteRemovalComplete is called exactly once with the deleted note filePath', async () => {
+    await fc.assert(
       fc.property(notesArb, (notes) => {
         fc.pre(notes.length >= 2)
 
@@ -205,8 +205,8 @@ describe('Preservation Property: Non-buggy create operations (notes.length ≤ 2
     vi.useRealTimers()
   })
 
-  it('enter animation completes in exactly ANIMATION_DURATION_MS and entry transitions to idle', () => {
-    fc.assert(
+  it('enter animation completes in exactly ANIMATION_DURATION_MS and entry transitions to idle', async () => {
+    await fc.assert(
       fc.property(notesArb, (existingNotes) => {
         const newNote = createNote(existingNotes.length + 100) // Unique note
         const notesWithNew = [newNote, ...existingNotes]
@@ -266,8 +266,8 @@ describe('Preservation Property: Non-buggy create operations (notes.length ≤ 2
     )
   })
 
-  it('newly created note appears in displayEntries immediately with entering phase', () => {
-    fc.assert(
+  it('newly created note appears in displayEntries immediately with entering phase', async () => {
+    await fc.assert(
       fc.property(notesArb, (existingNotes) => {
         const newNote = createNote(existingNotes.length + 200)
         const notesWithNew = [newNote, ...existingNotes]
@@ -316,8 +316,8 @@ describe('Preservation Property: Notes changes without mutation (search/sort)', 
     vi.useRealTimers()
   })
 
-  it('displayEntries equals notes.map(n => ({note: n, phase: idle})) when no mutation is active', () => {
-    fc.assert(
+  it('displayEntries equals notes.map(n => ({note: n, phase: idle})) when no mutation is active', async () => {
+    await fc.assert(
       fc.property(notesArb, notesArb, (initialNotes, newNotes) => {
         const onNoteRemovalComplete = vi.fn()
 
@@ -399,8 +399,8 @@ describe('Preservation Property: Reduced motion (all operations immediate)', () 
     mockReducedMotion = false
   })
 
-  it('delete with reducedMotion=true: entry immediately removed, onNoteRemovalComplete called synchronously', () => {
-    fc.assert(
+  it('delete with reducedMotion=true: entry immediately removed, onNoteRemovalComplete called synchronously', async () => {
+    await fc.assert(
       fc.property(notesArb, (notes) => {
         fc.pre(notes.length >= 1)
 
@@ -442,8 +442,8 @@ describe('Preservation Property: Reduced motion (all operations immediate)', () 
     )
   })
 
-  it('create with reducedMotion=true: entry immediately set to idle', () => {
-    fc.assert(
+  it('create with reducedMotion=true: entry immediately set to idle', async () => {
+    await fc.assert(
       fc.property(notesArb, (existingNotes) => {
         const newNote = createNote(existingNotes.length + 300)
         const notesWithNew = [newNote, ...existingNotes]

@@ -3,10 +3,7 @@
 import type { SettingDeclaration, SettingValue } from './types'
 
 export type SettingValidationErrorCode =
-  | 'typeMismatch'
-  | 'emptyNumber'
-  | 'notFinite'
-  | 'unknownOption'
+  'typeMismatch' | 'emptyNumber' | 'notFinite' | 'unknownOption'
 
 export type SettingValidation =
   | { ok: true; value: SettingValue }

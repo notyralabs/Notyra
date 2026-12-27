@@ -1,5 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import i18n from 'i18next'
 import { expect, it } from 'vitest'
 import { runs } from '../../../../helpers/pluginArbitraries'

@@ -52,8 +52,8 @@ const capacityArb = fc.integer({ min: 2, max: 10 })
  * shall always be the one with the oldest access time.
  */
 describe('Feature: editor-undo-history-persistence, Property 2: LRU eviction removes least recently accessed entry', () => {
-  it('property: cache size never exceeds capacity after any sequence of set operations', () => {
-    fc.assert(
+  it('property: cache size never exceeds capacity after any sequence of set operations', async () => {
+    await fc.assert(
       fc.property(
         capacityArb,
         fc.array(
@@ -73,8 +73,8 @@ describe('Feature: editor-undo-history-persistence, Property 2: LRU eviction rem
     )
   })
 
-  it('property: evicted entry is the least recently used when capacity is exceeded', () => {
-    fc.assert(
+  it('property: evicted entry is the least recently used when capacity is exceeded', async () => {
+    await fc.assert(
       fc.property(
         capacityArb,
         (capacity) => {
@@ -111,8 +111,8 @@ describe('Feature: editor-undo-history-persistence, Property 2: LRU eviction rem
     )
   })
 
-  it('property: get operation updates access order preventing eviction', () => {
-    fc.assert(
+  it('property: get operation updates access order preventing eviction', async () => {
+    await fc.assert(
       fc.property(
         capacityArb,
         fc.integer({ min: 0, max: 9 }),
@@ -145,14 +145,14 @@ describe('Feature: editor-undo-history-persistence, Property 2: LRU eviction rem
     )
   })
 
-  it('property: sequence of mixed set/get operations never exceeds capacity', () => {
+  it('property: sequence of mixed set/get operations never exceeds capacity', async () => {
     // Operation type: either set a new key or get an existing key
     const operationArb = fc.oneof(
       fc.tuple(fc.constant('set' as const), filePathArb, cacheEntryArb),
       fc.tuple(fc.constant('get' as const), filePathArb, fc.constant(undefined as unknown as CacheEntry))
     )
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         capacityArb,
         fc.array(operationArb, { minLength: 5, maxLength: 80 }),
@@ -184,8 +184,8 @@ describe('Feature: editor-undo-history-persistence, Property 2: LRU eviction rem
  * remain accessible and unchanged.
  */
 describe('Feature: editor-undo-history-persistence, Property 3: Targeted invalidation removes exactly the specified entry', () => {
-  it('property: delete removes only the targeted entry, others remain unchanged', () => {
-    fc.assert(
+  it('property: delete removes only the targeted entry, others remain unchanged', async () => {
+    await fc.assert(
       fc.property(
         uniqueFilePathsArb(2, 10),
         fc.array(cacheEntryArb, { minLength: 2, maxLength: 10 }),
@@ -232,8 +232,8 @@ describe('Feature: editor-undo-history-persistence, Property 3: Targeted invalid
     )
   })
 
-  it('property: delete on non-existent key returns false and does not change cache', () => {
-    fc.assert(
+  it('property: delete on non-existent key returns false and does not change cache', async () => {
+    await fc.assert(
       fc.property(
         uniqueFilePathsArb(1, 8),
         fc.array(cacheEntryArb, { minLength: 1, maxLength: 8 }),
@@ -261,8 +261,8 @@ describe('Feature: editor-undo-history-persistence, Property 3: Targeted invalid
     )
   })
 
-  it('property: multiple sequential deletes each remove exactly one entry', () => {
-    fc.assert(
+  it('property: multiple sequential deletes each remove exactly one entry', async () => {
+    await fc.assert(
       fc.property(
         uniqueFilePathsArb(3, 10),
         fc.array(cacheEntryArb, { minLength: 3, maxLength: 10 }),
@@ -316,8 +316,8 @@ describe('Feature: editor-undo-history-persistence, Property 3: Targeted invalid
  * in the cache size being 0 and all previously stored keys returning undefined on access.
  */
 describe('Feature: editor-undo-history-persistence, Property 4: Clear removes all entries', () => {
-  it('property: clear reduces size to 0 and all keys become inaccessible', () => {
-    fc.assert(
+  it('property: clear reduces size to 0 and all keys become inaccessible', async () => {
+    await fc.assert(
       fc.property(
         uniqueFilePathsArb(1, 15),
         fc.array(cacheEntryArb, { minLength: 1, maxLength: 15 }),
@@ -353,8 +353,8 @@ describe('Feature: editor-undo-history-persistence, Property 4: Clear removes al
     )
   })
 
-  it('property: clear followed by new insertions works correctly', () => {
-    fc.assert(
+  it('property: clear followed by new insertions works correctly', async () => {
+    await fc.assert(
       fc.property(
         uniqueFilePathsArb(1, 10),
         fc.array(cacheEntryArb, { minLength: 1, maxLength: 10 }),
@@ -400,8 +400,8 @@ describe('Feature: editor-undo-history-persistence, Property 4: Clear removes al
     )
   })
 
-  it('property: multiple clears are idempotent', () => {
-    fc.assert(
+  it('property: multiple clears are idempotent', async () => {
+    await fc.assert(
       fc.property(
         uniqueFilePathsArb(1, 10),
         fc.array(cacheEntryArb, { minLength: 1, maxLength: 10 }),

@@ -1,5 +1,5 @@
 import { Compartment, EditorState } from '@codemirror/state'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { expect, it } from 'vitest'
 import { idArb, runs } from '../../../helpers/pluginArbitraries'
 import { createRegistries } from '@/renderer/lib/plugins/host/registries'
@@ -17,8 +17,8 @@ function colorTheme(id: string) {
 }
 
 // Feature: plugin-system, Property 29: テーマ ID の一意性
-it('Property 29: accepts only theme IDs absent from builtin, custom and prior plugin themes', () => {
-  fc.assert(
+it('Property 29: accepts only theme IDs absent from builtin, custom and prior plugin themes', async () => {
+  await fc.assert(
     fc.property(
       fc.array(idArb, { maxLength: 20 }),
       fc.subarray(['gray', 'custom', 'a']),
@@ -45,8 +45,8 @@ it('Property 29: accepts only theme IDs absent from builtin, custom and prior pl
 })
 
 // Feature: plugin-system, Property 30: テーマの追加CSSは選択中だけ有効
-it('Property 30: applies CSS only from the currently selected theme plugin', () => {
-  fc.assert(
+it('Property 30: applies CSS only from the currently selected theme plugin', async () => {
+  await fc.assert(
     fc.property(
       fc.uniqueArray(idArb, { maxLength: 12 }),
       fc.nat(),
@@ -73,8 +73,8 @@ it('Property 30: applies CSS only from the currently selected theme plugin', () 
 })
 
 // Feature: plugin-system, Property 35: エディタ拡張の適用・解除で本文が変わらない
-it('Property 35: CodeMirror reconfiguration preserves arbitrary document content', () => {
-  fc.assert(
+it('Property 35: CodeMirror reconfiguration preserves arbitrary document content', async () => {
+  await fc.assert(
     fc.property(
       fc.string(),
       fc.array(fc.boolean(), { maxLength: 30 }),

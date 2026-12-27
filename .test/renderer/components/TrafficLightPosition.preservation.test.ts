@@ -25,7 +25,7 @@
 import { describe, it, expect } from 'vitest'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 
 // Paths to source files under test
 const TAURI_MACOS_CONF = path.resolve(__dirname, '../../../src-tauri/tauri.macos.conf.json')
@@ -106,7 +106,7 @@ describe('Preservation Property: Main window non-trafficLightPosition properties
    * file SHALL contain the expected values. The fix ONLY adds trafficLightPosition
    * and must not modify any other property.
    */
-  it('all non-trafficLightPosition properties match expected baseline (property-based)', () => {
+  it('all non-trafficLightPosition properties match expected baseline (property-based)', async () => {
     const expectedProperties: Array<{ key: string; value: unknown }> = [
       { key: 'label', value: 'main' },
       { key: 'title', value: 'Notyra' },
@@ -121,7 +121,7 @@ describe('Preservation Property: Main window non-trafficLightPosition properties
       { key: 'dragDropEnabled', value: false },
     ]
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...expectedProperties),
         ({ key, value }) => {
@@ -251,7 +251,7 @@ describe('Preservation Property: Window sizes and center behavior preserved', ()
    * and platform behavior is preserved. Each window has specific size configs
    * that must not be altered by the trafficLightPosition fix.
    */
-  it('all window functions preserve their sizing configurations (property-based)', () => {
+  it('all window functions preserve their sizing configurations (property-based)', async () => {
     interface WindowSizeSpec {
       fnName: string
       innerSize: [number, number]
@@ -263,7 +263,7 @@ describe('Preservation Property: Window sizes and center behavior preserved', ()
       { fnName: 'open_note_window', innerSize: [1200.0, 800.0], minInnerSize: [600.0, 400.0] },
     ]
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...windowSpecs),
         (spec) => {

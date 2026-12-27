@@ -5,11 +5,7 @@
 // ---------------------------------------------------------------------------
 
 export type Permission =
-  | 'notes:read'
-  | 'notes:write'
-  | 'clipboard'
-  | 'shell:openExternal'
-  | 'network'
+  'notes:read' | 'notes:write' | 'clipboard' | 'shell:openExternal' | 'network'
 
 export const PERMISSIONS: readonly Permission[] = Object.freeze([
   'notes:read',
@@ -24,8 +20,7 @@ export const PERMISSIONS: readonly Permission[] = Object.freeze([
 // ---------------------------------------------------------------------------
 
 export type PluginAuthor =
-  | string
-  | { name: string; email?: string; url?: string }
+  string | { name: string; email?: string; url?: string }
 
 export type PluginType = 'feature' | 'theme'
 
@@ -100,10 +95,7 @@ export type SettingValue = string | number | boolean
 // ---------------------------------------------------------------------------
 
 export type StructuralErrorCode =
-  | 'invalidJson'
-  | 'missingNotyra'
-  | 'missingField'
-  | 'typeMismatch'
+  'invalidJson' | 'missingNotyra' | 'missingField' | 'typeMismatch'
 
 export type ValueErrorCode =
   | 'unknownType'
@@ -134,8 +126,7 @@ export type ManifestError =
     }
 
 export type ParseResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; errors: ManifestError[] }
+  { ok: true; value: T } | { ok: false; errors: ManifestError[] }
 
 // ---------------------------------------------------------------------------
 // Installed_Plugin_State（plugins/state.json）

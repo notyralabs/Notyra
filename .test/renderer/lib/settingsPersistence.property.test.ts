@@ -105,8 +105,8 @@ describe('Feature: settings-window, Property 4: Settings persistence round-trip'
   })
 
   describe('updateSettings persists merged settings to localStorage', () => {
-    it('property: calling updateSettings with partial settings merges with defaults and persists to localStorage', () => {
-      fc.assert(
+    it('property: calling updateSettings with partial settings merges with defaults and persists to localStorage', async () => {
+      await fc.assert(
         fc.property(partialAppSettingsArb, (partialSettings) => {
           localStorage.clear()
 
@@ -140,8 +140,8 @@ describe('Feature: settings-window, Property 4: Settings persistence round-trip'
       )
     })
 
-    it('property: sequential updateSettings calls merge correctly with accumulated state', () => {
-      fc.assert(
+    it('property: sequential updateSettings calls merge correctly with accumulated state', async () => {
+      await fc.assert(
         fc.property(
           partialAppSettingsArb,
           partialAppSettingsArb,
@@ -181,8 +181,8 @@ describe('Feature: settings-window, Property 4: Settings persistence round-trip'
       )
     })
 
-    it('property: stored JSON is valid and round-trips through parse/stringify', () => {
-      fc.assert(
+    it('property: stored JSON is valid and round-trips through parse/stringify', async () => {
+      await fc.assert(
         fc.property(partialAppSettingsArb, (partialSettings) => {
           localStorage.clear()
 
@@ -206,8 +206,8 @@ describe('Feature: settings-window, Property 4: Settings persistence round-trip'
       )
     })
 
-    it('property: updateSettings with empty object preserves all existing settings', () => {
-      fc.assert(
+    it('property: updateSettings with empty object preserves all existing settings', async () => {
+      await fc.assert(
         fc.property(partialAppSettingsArb, (initialUpdate) => {
           localStorage.clear()
 
@@ -248,12 +248,12 @@ describe('Feature: settings-window, Property 5: Cross-window settings sync via S
     localStorage.clear()
   })
 
-  it('property: dispatching StorageEvent with valid AppSettings JSON updates context state', () => {
+  it('property: dispatching StorageEvent with valid AppSettings JSON updates context state', async () => {
     localStorage.clear()
     const { result } = renderHook(() => useApp(), { wrapper })
 
     // Generate 100 test cases and verify each using the same hook
-    fc.assert(
+    await fc.assert(
       fc.property(appSettingsArb, (settings) => {
         // Remove undefined keys for the JSON payload
         const settingsPayload = Object.fromEntries(
@@ -298,11 +298,11 @@ describe('Feature: settings-window, Property 5: Cross-window settings sync via S
     )
   })
 
-  it('property: StorageEvent with non-appSettings key does not change context state', () => {
+  it('property: StorageEvent with non-appSettings key does not change context state', async () => {
     localStorage.clear()
     const { result } = renderHook(() => useApp(), { wrapper })
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         appSettingsArb,
         fc.constantFrom('otherKey', 'theme', 'config', 'notes', 'prefs'),
@@ -328,11 +328,11 @@ describe('Feature: settings-window, Property 5: Cross-window settings sync via S
     )
   })
 
-  it('property: StorageEvent with null newValue does not change context state', () => {
+  it('property: StorageEvent with null newValue does not change context state', async () => {
     localStorage.clear()
     const { result } = renderHook(() => useApp(), { wrapper })
 
-    fc.assert(
+    await fc.assert(
       fc.property(appSettingsArb, (settings) => {
         // First set state to a known value via valid event
         const payload = Object.fromEntries(
@@ -369,11 +369,11 @@ describe('Feature: settings-window, Property 5: Cross-window settings sync via S
     )
   })
 
-  it('property: multiple sequential StorageEvents result in state reflecting the last event', () => {
+  it('property: multiple sequential StorageEvents result in state reflecting the last event', async () => {
     localStorage.clear()
     const { result } = renderHook(() => useApp(), { wrapper })
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.tuple(appSettingsArb, appSettingsArb),
         ([settings1, settings2]) => {
