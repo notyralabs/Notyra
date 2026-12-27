@@ -39,7 +39,6 @@ export default defineConfig(async () => ({
     rollupOptions: {
       output: {
         manualChunks: (id: string) => {
-          if (id.includes('mermaid')) return 'mermaid'
           if (
             id.includes('@codemirror/view') ||
             id.includes('@codemirror/state') ||
