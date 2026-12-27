@@ -80,7 +80,7 @@ async function renderMermaidInHtml(
       '.mermaid-placeholder'
     )
     if (placeholders.length > 0) {
-      const { default: mermaid } = await import('mermaid')
+      const { default: mermaid } = await import('@mermaid-js/mermaid-max')
       mermaid.initialize({
         startOnLoad: false,
         theme: isDark ? 'dark' : 'default',

@@ -158,7 +158,7 @@ export function MarkdownPreview({
     if (needsRender.length === 0) return
 
     // 新規・変更された図のみ Mermaid でレンダリング（遅延ロード）
-    import('mermaid').then(({ default: mermaid }) => {
+    import('@mermaid-js/mermaid-max').then(({ default: mermaid }) => {
       mermaid.initialize({
         startOnLoad: false,
         theme: isDark ? 'dark' : 'default',
@@ -179,7 +179,12 @@ export function MarkdownPreview({
           .catch((err: unknown) => {
             const errorMessage =
               err instanceof Error ? err.message : String(err)
-            el.innerHTML = `<pre style="color:var(--destructive);background:color-mix(in srgb, var(--destructive) 8%, transparent);border:1px solid color-mix(in srgb, var(--destructive) 30%, transparent);border-radius:var(--radius-md);padding:10px 14px;font-size:0.8rem;white-space:pre-wrap;overflow-x:auto;">${errorMessage}</pre>`
+            // エラーメッセージには図のソースが含まれるため、HTML として解釈させない
+            const pre = document.createElement('pre')
+            pre.style.cssText =
+              'color:var(--destructive);background:color-mix(in srgb, var(--destructive) 8%, transparent);border:1px solid color-mix(in srgb, var(--destructive) 30%, transparent);border-radius:var(--radius-md);padding:10px 14px;font-size:0.8rem;white-space:pre-wrap;overflow-x:auto;'
+            pre.textContent = errorMessage
+            el.replaceChildren(pre)
           })
           .finally(() => {
             // mermaid.render() がエラー時に document.body へ残す要素を確実に削除
