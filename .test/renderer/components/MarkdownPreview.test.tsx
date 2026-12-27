@@ -10,7 +10,7 @@ import React from 'react'
 const mockInitialize = vi.fn()
 const mockRender = vi.fn().mockResolvedValue({ svg: '<svg id="test">mermaid</svg>' })
 
-vi.mock('mermaid', () => ({
+vi.mock('@mermaid-js/mermaid-max', () => ({
   default: { initialize: mockInitialize, render: mockRender },
 }))
 
@@ -100,5 +100,20 @@ describe('MarkdownPreview - Mermaid テーマ切替', () => {
     expect(mockInitialize).toHaveBeenCalledWith(
       expect.objectContaining({ theme: 'dark' })
     )
+  })
+
+  it('描画エラーのメッセージに含まれる HTML はテキストとして表示される', async () => {
+    const message = 'Error at line 2\n2 | A["<img src=x>"]--'
+    mockRender.mockRejectedValueOnce(new Error(message))
+
+    let container!: HTMLElement
+    await act(async () => {
+      ;({ container } = render(<MarkdownPreview content="" />))
+      await new Promise(r => setTimeout(r, 50))
+    })
+
+    const placeholder = container.querySelector('.mermaid-placeholder')
+    expect(placeholder?.querySelector('pre')?.textContent).toBe(message)
+    expect(placeholder?.querySelector('img')).toBeNull()
   })
 })
