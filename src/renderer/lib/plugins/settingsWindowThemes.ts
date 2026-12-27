@@ -19,9 +19,7 @@ import {
 import { computeDesiredPlugins } from './reconcile'
 
 export type PluginThemeLoadErrorReason =
-  | 'readFailed'
-  | 'invalidTheme'
-  | 'duplicateId'
+  'readFailed' | 'invalidTheme' | 'duplicateId'
 
 export interface PluginThemeLoadError {
   readonly pluginId: string

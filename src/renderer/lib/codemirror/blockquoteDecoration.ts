@@ -5,12 +5,7 @@ import { RangeSetBuilder } from '@codemirror/state'
 import type { EditorState, Extension } from '@codemirror/state'
 
 export type BlockquoteLineKind =
-  | 'default'
-  | 'note'
-  | 'tip'
-  | 'important'
-  | 'warning'
-  | 'caution'
+  'default' | 'note' | 'tip' | 'important' | 'warning' | 'caution'
 
 export interface BlockquoteLineDecoration {
   kind: BlockquoteLineKind
