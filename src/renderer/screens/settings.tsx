@@ -7,6 +7,7 @@ import {
   SettingsSidebar,
   type SettingsSection,
 } from '../components/settings/SettingsSidebar'
+import { AnnotatorSection } from '../components/settings/AnnotatorSection'
 import { AppearanceSection } from '../components/settings/AppearanceSection'
 import { FontSection } from '../components/settings/FontSection'
 import { LanguageSection } from '../components/settings/LanguageSection'
@@ -112,6 +113,8 @@ export function SettingsScreen() {
         return <FontSection />
       case 'language':
         return <LanguageSection />
+      case 'annotator':
+        return <AnnotatorSection />
       case 'plugins':
         return (
           <PluginsSection
@@ -129,6 +132,8 @@ export function SettingsScreen() {
       <FontSection />
       <div className="border-t border-border my-4" />
       <LanguageSection />
+      <div className="border-t border-border my-4" />
+      <AnnotatorSection />
       <div className="border-t border-border my-4" />
       <PluginsSection
         installRequest={installLink.request}

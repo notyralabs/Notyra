@@ -1,3 +1,4 @@
+mod annotator;
 mod commands;
 mod install_links;
 mod plugins;
@@ -7,6 +8,7 @@ use parking_lot::Mutex;
 use std::collections::HashMap;
 use tauri::Manager;
 
+pub use annotator::relay::run_if_requested as run_annotator_relay;
 pub use state::AppState;
 
 pub fn run() {
@@ -72,6 +74,7 @@ pub fn run() {
             });
 
             install_links::setup(app.handle())?;
+            annotator::state::setup(app.handle())?;
 
             // アプリアイコンをウィンドウに設定（dev モードでも正しいアイコンが表示されるよう埋め込む）
             if let Some(main_window) = app.get_webview_window("main") {
@@ -126,6 +129,14 @@ pub fn run() {
             // ウィンドウコマンド
             commands::window::open_note_window,
             commands::window::open_settings_window,
+            // ブラウザー連携（Notyra Annotator）コマンド
+            commands::annotator::annotator_get_state,
+            commands::annotator::annotator_set_enabled,
+            commands::annotator::annotator_set_folder,
+            commands::annotator::annotator_list_pages,
+            commands::annotator::annotator_export,
+            commands::annotator::annotator_open_import,
+            commands::annotator::annotator_import,
             // フォントコマンド
             commands::font::list_system_fonts,
             // プラグイン管理コマンド

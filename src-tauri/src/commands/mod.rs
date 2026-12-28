@@ -1,3 +1,4 @@
+pub mod annotator;
 pub mod markdown;
 pub mod image;
 pub mod export;

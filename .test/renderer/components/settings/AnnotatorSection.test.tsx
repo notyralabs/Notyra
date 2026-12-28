@@ -1,0 +1,95 @@
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AnnotatorSection } from '@/renderer/components/settings/AnnotatorSection'
+import type { AnnotatorView } from '@/renderer/lib/tauriApi'
+import { renderWithProviders } from '../../../helpers/test-app-provider'
+
+const api = vi.hoisted(() => ({
+  getState: vi.fn(),
+  setEnabled: vi.fn(),
+  setFolder: vi.fn(),
+  selectRootFolder: vi.fn(),
+}))
+vi.mock('@/renderer/lib/tauriApi', () => ({
+  tauriApi: {
+    annotator: api,
+    markdown: { selectRootFolder: api.selectRootFolder },
+    platform: 'Win32',
+  },
+}))
+
+const VIEW: AnnotatorView = {
+  supported: true,
+  enabled: false,
+  running: false,
+  folder: null,
+  folderAvailable: false,
+}
+
+const render = () =>
+  renderWithProviders(<AnnotatorSection />, {
+    settings: {
+      language: 'en',
+      rootFolders: [{ path: 'C:/notes', name: 'notes' }],
+    } as never,
+  })
+
+const toggle = () => screen.getByRole('switch')
+
+describe('AnnotatorSection', () => {
+  beforeEach(() => {
+    for (const mock of Object.values(api)) mock.mockReset()
+    api.getState.mockResolvedValue(VIEW)
+  })
+  afterEach(cleanup)
+
+  it('開いただけでは有効にせず、切り替えたときに有効にする', async () => {
+    api.setEnabled.mockResolvedValue({ ...VIEW, enabled: true, running: true })
+    render()
+    await waitFor(() => expect(toggle()).toBeEnabled())
+    expect(api.setEnabled).not.toHaveBeenCalled()
+
+    fireEvent.click(toggle())
+    await waitFor(() => expect(toggle()).toBeChecked())
+    expect(api.setEnabled).toHaveBeenCalledWith(true)
+    expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
+  it('失敗したときは無効のまま理由を表示する', async () => {
+    api.setEnabled.mockRejectedValue({ kind: 'io', message: 'denied' })
+    render()
+    await waitFor(() => expect(toggle()).toBeEnabled())
+    fireEvent.click(toggle())
+    expect(await screen.findByRole('alert')).toHaveTextContent('denied')
+    expect(toggle()).not.toBeChecked()
+  })
+
+  it('登録済みのルートとともに保存先を渡し、キャンセルでは変更しない', async () => {
+    api.selectRootFolder.mockResolvedValueOnce(null)
+    api.selectRootFolder.mockResolvedValueOnce('C:/notes/web')
+    api.setFolder.mockResolvedValue({
+      ...VIEW,
+      folder: 'C:/notes/web',
+      folderAvailable: true,
+    })
+    render()
+    const button = await screen.findByRole('button', { name: /folder/i })
+    await waitFor(() => expect(button).toBeEnabled())
+    fireEvent.click(button)
+    await waitFor(() => expect(api.selectRootFolder).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(api.setFolder).not.toHaveBeenCalled()
+
+    fireEvent.click(button)
+    expect(await screen.findByText('C:/notes/web')).toBeInTheDocument()
+    expect(api.setFolder).toHaveBeenCalledWith(['C:/notes'], 'C:/notes/web')
+  })
+
+  it('未対応の OS では操作できない', async () => {
+    api.getState.mockResolvedValue({ ...VIEW, supported: false })
+    render()
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+    expect(toggle()).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /folder/i })).toBeNull()
+  })
+})

@@ -697,6 +697,9 @@ Section Uninstall
 
   ${If} $UpdateMode <> 1
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    ; Remove browser integration (keep in sync with src/annotator/registration.rs)
+    DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\net.y_shin.notyra.annotator"
+    DeleteRegKey HKCU "Software\Microsoft\Edge\NativeMessagingHosts\net.y_shin.notyra.annotator"
   ${EndIf}
 
   ${If} $DeleteAppDataCheckboxState = 1

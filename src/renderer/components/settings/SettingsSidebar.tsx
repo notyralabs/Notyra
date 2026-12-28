@@ -1,8 +1,15 @@
 import { useTranslation } from 'react-i18next'
-import { LuPalette, LuType, LuGlobe, LuPuzzle } from 'react-icons/lu'
+import {
+  LuGlobe,
+  LuHighlighter,
+  LuPalette,
+  LuPuzzle,
+  LuType,
+} from 'react-icons/lu'
 import { cn } from '../../lib/utils'
 
-export type SettingsSection = 'appearance' | 'font' | 'language' | 'plugins'
+export type SettingsSection =
+  'appearance' | 'font' | 'language' | 'annotator' | 'plugins'
 
 interface SettingsSidebarProps {
   activeSection: SettingsSection
@@ -17,6 +24,7 @@ const SECTIONS: Array<{
   { id: 'appearance', icon: LuPalette, labelKey: 'settings.appearance' },
   { id: 'font', icon: LuType, labelKey: 'settings.font' },
   { id: 'language', icon: LuGlobe, labelKey: 'settings.language' },
+  { id: 'annotator', icon: LuHighlighter, labelKey: 'settings.annotator' },
   { id: 'plugins', icon: LuPuzzle, labelKey: 'settings.plugins' },
 ]
 
