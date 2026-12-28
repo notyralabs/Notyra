@@ -51,7 +51,7 @@
     "gray-matter": "^4.0.3",
     "highlight.js": "^11.13.0",
     "html2pdf.js": "^0.14.0",
-    "i18next": "^27.2.15",
+    "i18next": "^27.2.16",
     "path-browserify": "^1.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
