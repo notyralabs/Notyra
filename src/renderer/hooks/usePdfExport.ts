@@ -138,7 +138,20 @@ async function inlineLocalImages(html: string): Promise<string> {
   return doc.body.innerHTML
 }
 
-function buildHtmlDocument(
+/**
+ * ノート内の生 HTML は出力にも残るため、出力した文書でのスクリプトの実行と
+ * フォームの送信を CSP で禁止する（ノートは他の人から受け取ったものもあり得る）。
+ * 画像・スタイルは既存のノートの表示を変えないよう制限しない。
+ */
+const EXPORT_CSP =
+  "script-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/** @internal テスト用に公開 */
+export function buildHtmlDocument(
   bodyHtml: string,
   isDark: boolean,
   title: string
@@ -151,8 +164,9 @@ function buildHtmlDocument(
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="${EXPORT_CSP}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${title}</title>
+<title>${escapeHtml(title)}</title>
 <style>
 ${markdownCss}
 </style>

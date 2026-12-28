@@ -30,6 +30,9 @@ it('keeps plugin execution origins separate from renderer network permissions', 
   expect(directives.get('script-src')).not.toEqual(
     expect.arrayContaining(['blob:'])
   )
+  // 他の人から受け取ったノートの生 HTML によるフォーム送信と URL の書き換えを防ぐ
+  expect(directives.get('form-action')).toEqual(["'none'"])
+  expect(directives.get('base-uri')).toEqual(["'none'"])
   const capabilities = JSON.parse(
     readFileSync('src-tauri/capabilities/default.json', 'utf8')
   )
