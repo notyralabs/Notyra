@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defaultClientConditions, defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import tsconfigPaths from 'vite-tsconfig-paths'
@@ -6,6 +6,12 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
   plugins: [react(), tailwindcss(), tsconfigPaths()],
+
+  // Web Worker には document がない。Markdown の解析器が、document を使わない版を
+  // 読み込むようにする。画面と Worker で解釈が変わらないように、両方で同じ版を使う
+  resolve: {
+    conditions: ['worker', ...defaultClientConditions],
+  },
 
   // フロントエンドのルートを指定（index.html の場所）
   root: 'src/renderer',

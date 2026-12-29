@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AnnotatorTransfer } from '@/renderer/components/settings/AnnotatorTransfer'
+import { FakeWorker } from '../../../helpers/fake-worker'
 import { renderWithProviders } from '../../../helpers/test-app-provider'
 
 const api = vi.hoisted(() => ({
@@ -42,8 +43,12 @@ const REQUEST = {
 describe('AnnotatorTransfer', () => {
   beforeEach(() => {
     for (const mock of Object.values(api)) mock.mockReset()
+    FakeWorker.install()
   })
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
 
   it('リンク先を見せてから、選んだものだけを書き出す', async () => {
     api.listPages.mockResolvedValue(PAGES)
