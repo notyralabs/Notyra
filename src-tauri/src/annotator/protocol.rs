@@ -71,6 +71,9 @@ struct Envelope {
 
 /// 1件のメモの上限（文字数）。拡張機能と同じ（`contract.json`）
 pub const MAX_NOTE: usize = 20_000;
+/// 保存済みのメモの上限。取り込むときの無害化で、元の上限より長くなることがある。
+/// 元の上限以下のメモは、ただの文字にすれば必ず収まる（`format::plain_note`）
+pub const MAX_STORED_NOTE: usize = MAX_NOTE * 2;
 pub const MAX_QUOTE: usize = 8_000;
 const MAX_CONTEXT: usize = 64;
 pub const MAX_TITLE: usize = 1_000;
@@ -162,15 +165,14 @@ pub fn is_id(id: &str) -> bool {
         })
 }
 
-fn within(text: &str, max: usize) -> bool {
+pub fn within(text: &str, max: usize) -> bool {
     // UTF-8 のバイト数が上限以下なら、文字数を数えなくてよい
     text.len() <= max || text.chars().count() <= max
 }
 
-/// 保存してよいメモか。受け取ったファイルのメモも、同じ条件で確認する
-pub fn is_valid_note(source: &Source, id: &str, selector: &Selector, note: &str) -> bool {
+/// ID と位置が正しいか。受け取ったファイルのメモも、同じ条件で確認する
+pub fn is_valid_target(source: &Source, id: &str, selector: &Selector) -> bool {
     is_id(id)
-        && within(note, MAX_NOTE)
         && !selector.quote.trim().is_empty()
         && within(&selector.quote, MAX_QUOTE)
         && within(&selector.prefix, MAX_CONTEXT)
@@ -195,13 +197,17 @@ fn parse_operation(op: &str, params: Option<&Value>) -> Result<Request, ErrorCod
             let creation: Creation = read(params)?;
             let Creation { id, source, selector, note, .. } = &creation;
             valid(
-                within(&creation.title, MAX_TITLE) && is_valid_note(source, id, selector, note),
+                within(&creation.title, MAX_TITLE)
+                    && within(note, MAX_NOTE)
+                    && is_valid_target(source, id, selector),
             )?;
             Ok(Request::Create(creation))
         }
         "update" => {
             let change: Change = read(params)?;
-            valid(is_id(&change.id) && within(&change.note, MAX_NOTE))?;
+            // 取り込んで長くなったメモも、それ以上長くしなければ変更できる
+            let stored = change.base_note.chars().count().min(MAX_STORED_NOTE);
+            valid(is_id(&change.id) && within(&change.note, MAX_NOTE.max(stored)))?;
             Ok(Request::Update(change))
         }
         "delete" => {
@@ -384,6 +390,25 @@ mod tests {
         let mut extra = valid.clone();
         extra["folder"] = json!("C:/");
         assert_eq!(code(&message(&extra)), ErrorCode::InvalidRequest);
+    }
+
+    /// 取り込んで上限を超えたメモは、それ以上長くしない変更だけを受け付ける
+    #[test]
+    fn long_notes_can_be_changed_but_not_extended() {
+        for (base, note, accepted) in [
+            (0, MAX_NOTE, true),
+            (0, MAX_NOTE + 1, false),
+            (MAX_NOTE + 9, MAX_NOTE + 9, true),
+            (MAX_NOTE + 9, MAX_NOTE + 10, false),
+            (MAX_STORED_NOTE + 1, MAX_STORED_NOTE + 1, false),
+        ] {
+            let message = json!({ "v": 1, "id": 1, "op": "update", "params": {
+                "source": { "url": "https://example.com/" },
+                "id": "123e4567-e89b-42d3-a456-426614174000",
+                "baseNote": "a".repeat(base), "note": "あ".repeat(note), "color": "blue",
+            }});
+            assert_eq!(parse(&origin(), &message).is_ok(), accepted, "{base} {note}");
+        }
     }
 
     #[test]

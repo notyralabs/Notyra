@@ -79,10 +79,10 @@ impl Listener {
     pub async fn serve<H, F>(mut self, handler: H) -> io::Result<()>
     where
         H: Fn(PipeRequest) -> F + Clone + Send + 'static,
-        F: Future<Output = Vec<u8>> + Send,
+        F: Future<Output = Vec<u8>> + Send + 'static,
     {
         let connections = Arc::new(Semaphore::new(MAX_CONNECTIONS));
-        // 受け付けを中止すると、処理中の接続もまとめて中止される
+        // 受け付けを中止すると、接続もまとめて閉じる。受け取った要求の処理は最後まで行う
         let mut tasks = JoinSet::new();
         loop {
             while tasks.try_join_next().is_some() {}
@@ -124,14 +124,16 @@ fn create_instance(name: &str, security: &UserOnly, first: bool) -> io::Result<N
 async fn respond<H, F>(mut pipe: NamedPipeServer, handler: H) -> io::Result<()>
 where
     H: Fn(PipeRequest) -> F,
-    F: Future<Output = Vec<u8>>,
+    F: Future<Output = Vec<u8>> + Send + 'static,
 {
     if !verify_peer(pipe.as_raw_handle(), GetNamedPipeClientProcessId) {
         return Err(io::Error::from(io::ErrorKind::PermissionDenied));
     }
     let body = timeout(REQUEST_TIMEOUT, read_frame(&mut pipe, MAX_PIPE_REQUEST)).await??;
     let request: PipeRequest = serde_json::from_slice(&body)?;
-    let response = handler(request).await;
+    // 途中で止めると、書き込みの終わりを待つエディターが保存できないままになる。
+    // 接続が中止されても続くように、別のタスクで行う
+    let response = tokio::spawn(handler(request)).await?;
     pipe.write_all(&encode_frame(&response, MAX_RESPONSE)?).await?;
     // 相手が読み終えて閉じるまで待つ。先に閉じると応答が失われることがある
     let _ = timeout(CONNECT_TIMEOUT, pipe.read_u8()).await;
@@ -280,6 +282,45 @@ mod tests {
         let message = json!({ "v": 1, "id": 1, "op": "status" });
         assert!(exchange(&name, &allowed_origins()[0], &message).await.is_ok());
         drop(idle);
+        server.abort();
+    }
+
+    /// 書き込みの途中で連携を無効にしても、エディターとの同期を最後まで行う
+    #[tokio::test(flavor = "multi_thread")]
+    async fn finishes_accepted_requests_after_stopping() {
+        let name = test_name();
+        let (started, mut is_started) = tokio::sync::mpsc::unbounded_channel();
+        let (finished, mut is_finished) = tokio::sync::mpsc::unbounded_channel();
+        let release = Arc::new(tokio::sync::Notify::new());
+        let handler = {
+            let release = release.clone();
+            move |request| {
+                let (started, finished, release) = (started.clone(), finished.clone(), release.clone());
+                async move {
+                    started.send(()).unwrap();
+                    release.notified().await;
+                    finished.send(()).unwrap();
+                    answer(request).await
+                }
+            }
+        };
+        let server = tokio::spawn(Listener::bind(&name).unwrap().serve(handler));
+        let message = json!({ "v": 1, "id": 1, "op": "status" });
+        let origin = allowed_origins().remove(0);
+        let client = tokio::spawn({
+            let (name, origin, message) = (name.clone(), origin.clone(), message.clone());
+            async move { exchange(&name, &origin, &message).await }
+        });
+        is_started.recv().await.unwrap();
+        server.abort();
+        // 接続はすぐに閉じるので、処理の終わりを待たずに再開できる
+        assert_eq!(client.await.unwrap(), Err(ErrorCode::Internal));
+        let server = tokio::spawn(Listener::bind_after_stop(&name).await.unwrap().serve(answer));
+        assert!(exchange(&name, &origin, &message).await.is_ok());
+
+        release.notify_one();
+        let done = timeout(Duration::from_secs(5), is_finished.recv()).await;
+        assert_eq!(done.ok().flatten(), Some(()));
         server.abort();
     }
 

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::format::{self, Annotation, Source};
-use super::protocol::{is_id, is_valid_note, ErrorCode, MAX_NOTE, MAX_TITLE};
+use super::protocol::{is_id, is_valid_target, within, ErrorCode, MAX_STORED_NOTE, MAX_TITLE};
 use super::service::{edit, failed, with_link, PageWriter, Service};
 use super::store::{file_name, recorded_source};
 use crate::commands::markdown::{
@@ -20,8 +20,6 @@ use crate::plugins::PluginError;
 
 pub const MAX_FILES: usize = 100;
 const MAX_FILE_BYTES: u64 = 5 * 1024 * 1024;
-/// 無害化すると長くなるので、元の上限より大きくする
-const MAX_CLEANED_NOTE: usize = MAX_NOTE * 6;
 
 /// 書き出せるファイル
 #[derive(Debug, Clone, Serialize)]
@@ -137,7 +135,9 @@ pub fn read_page(file: String, raw: &str) -> Result<(ImportPage, ImportPreview),
     let now = chrono_now();
     let mut annotations = Vec::new();
     for (mut annotation, _) in format::parse(raw) {
-        if !is_valid_note(&source, &annotation.id, &annotation.selector, &annotation.note) {
+        if !is_valid_target(&source, &annotation.id, &annotation.selector)
+            || !within(&annotation.note, MAX_STORED_NOTE)
+        {
             continue;
         }
         for time in [&mut annotation.created_at, &mut annotation.updated_at] {
@@ -176,21 +176,20 @@ pub async fn read_file(path: &Path) -> Result<(ImportPage, ImportPreview), Impor
 }
 
 /// 保存するメモの本文。閉じていないコードブロックが残ると、後に続くメモの解釈が変わり、
-/// 無害化が効かなくなる。保存のときに書き換わるものは、ただの文字にする。
+/// 無害化が効かなくなる。そのようなメモと、長くなりすぎるメモは、ただの文字にする。
 fn imported_note(original: &str, cleaned: Option<&str>) -> String {
-    match cleaned {
-        Some(text) if format::open_fence(text).is_none() => format::clean_note(text),
-        _ => format::plain_note(original),
-    }
+    cleaned
+        .filter(|text| format::open_fence(text).is_none())
+        .map(format::clean_note)
+        .filter(|note| within(note, MAX_STORED_NOTE))
+        .unwrap_or_else(|| format::plain_note(original))
 }
 
 impl ImportPage {
     /// 画面側で無害化したメモと組み合わせる。数や形式が違えば `None`
     fn with_notes(self, notes: Vec<CleanedNote>) -> Option<PreparedPage> {
         let valid = notes.len() == self.annotations.len()
-            && notes.iter().all(|note| {
-                is_id(&note.new_id) && note.text.as_ref().is_none_or(|text| text.chars().count() <= MAX_CLEANED_NOTE)
-            });
+            && notes.iter().all(|note| is_id(&note.new_id));
         valid.then(|| PreparedPage {
             source: self.source,
             title: self.title,
@@ -465,6 +464,27 @@ mod tests {
         assert!(text.contains(&id(400)));
     }
 
+    /// 無害化すると長くなるメモも、次の人へ渡せて、色を変えられる
+    #[tokio::test]
+    async fn passes_on_notes_that_grew_when_imported() {
+        let (first, second, third) = (Desk::new(), Desk::new(), Desk::new());
+        first.add(1, URL, &"<b>".repeat(4_000)).await;
+        // 無害化した結果が長すぎるので、ただの文字にする
+        first.add(2, URL, &"<".repeat(protocol::MAX_NOTE)).await;
+        let added = ImportResult { added: 2, skipped: 0, kept_both: 0 };
+        assert_eq!(second.import(&first.only_file(), 100).await, added);
+        assert_eq!(third.import(&second.only_file(), 200).await, added);
+
+        let list = third.send("list", json!({ "source": { "url": URL } })).await;
+        assert_eq!(list["items"][0]["note"], "&lt;b>".repeat(4_000));
+        let note = &list["items"][0]["note"];
+        let changed = third.send("update", json!({
+            "source": { "url": URL }, "id": id(1), "baseNote": note, "note": note, "color": "pink",
+        }))
+        .await;
+        assert_eq!(changed["color"], "pink");
+    }
+
     #[test]
     fn takes_only_valid_notes_from_a_file() {
         let raw = |header: &str| {
@@ -535,7 +555,6 @@ mod tests {
             vec![],
             vec![vec![]],
             vec![vec![note("a", "x")]],
-            vec![vec![note(&"a".repeat(MAX_CLEANED_NOTE + 1), &id(2))]],
         ] {
             let receiver = Desk::new();
             let result =
