@@ -234,7 +234,7 @@ fn collect_md_files(dir: &Path, out: &mut Vec<PathBuf>) {
 /// Check every target before reading its directory or collecting its file.
 /// Track ancestors, rather than all visited directories, to allow valid aliases
 /// while cutting links back to an ancestor (including links to the root).
-fn collect_scoped_md_files(
+pub(crate) fn collect_scoped_md_files(
     visible: &Path,
     candidate: &Path,
     roots: &[PathBuf],

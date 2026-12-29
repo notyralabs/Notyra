@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act } from '@testing-library/react'
+import matter from 'gray-matter'
 import { renderHookWithProviders } from '../../helpers/test-app-provider'
 import { useNoteWorkspace } from '@/renderer/hooks/useNoteWorkspace'
 import type { MarkdownNoteMeta } from '@/shared/types'
@@ -133,5 +134,36 @@ describe('useNoteWorkspace.onMetadataChange', () => {
       'Body without front matter\nsecond line\n'
     )
     expect(savedContent).toContain('title: New Title')
+  })
+
+  it('`:` や `#` を含む題名とタグを引用符付きで保存し、他の項目を変えない', async () => {
+    const rawContent =
+      '---\ntitle: "A: B"\nannotationTarget: "https://example.com/a?b=1#c"\ntags: []\n---\nBody\n'
+    mockGetNoteContent.mockResolvedValue({
+      meta: NOTE,
+      content: rawContent,
+      rawContent,
+    })
+
+    const { result } = renderHookWithProviders(() =>
+      useNoteWorkspace({
+        rootDir: undefined,
+        rootMeta: {},
+        onMetaChange: vi.fn(),
+      })
+    )
+
+    await act(async () => {
+      await result.current.onSelectNote(NOTE)
+    })
+    await act(async () => {
+      await result.current.onMetadataChange('A: "B" #1', ['x: y', 'plain'])
+    })
+
+    const [, savedContent] = mockSaveNote.mock.calls[0]
+    const { data } = matter(savedContent)
+    expect(data.title).toBe('A: "B" #1')
+    expect(data.tags).toEqual(['x: y', 'plain'])
+    expect(data.annotationTarget).toBe('https://example.com/a?b=1#c')
   })
 })

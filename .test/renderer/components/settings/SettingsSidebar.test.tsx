@@ -11,6 +11,7 @@ vi.mock('react-i18next', () => ({
         'settings.appearance': 'Appearance',
         'settings.font': 'Font',
         'settings.language': 'Language',
+        'settings.annotator': 'Browser integration',
         'settings.plugins': 'Plugins',
       }
       return translations[key] ?? key
@@ -43,6 +44,7 @@ describe('SettingsSidebar', () => {
       'Appearance',
       'Font',
       'Language',
+      'Browser integration',
       'Plugins',
     ])
     expect(buttons[3].querySelector('svg')).not.toBeNull()

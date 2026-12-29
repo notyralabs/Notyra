@@ -613,6 +613,79 @@ const plugins = {
 }
 
 // ---------------------------------------------------------------------------
+// ブラウザー連携（Notyra Annotator）
+// ---------------------------------------------------------------------------
+
+export interface AnnotatorView {
+  supported: boolean
+  enabled: boolean
+  /** 拡張機能からの接続を受け付けている */
+  running: boolean
+  folder: string | null
+  folderAvailable: boolean
+}
+
+export interface AnnotatorPageSummary {
+  path: string
+  title: string
+  /** PC 内の PDF にはない */
+  url: string | null
+  count: number
+}
+
+export interface AnnotatorImportRequest {
+  /** 確認した内容を取り込むための番号 */
+  token: number
+  pages: {
+    file: string
+    title: string
+    url: string | null
+    /** 無害化する前のメモ */
+    notes: string[]
+    unreadable: number
+    extraText: boolean
+  }[]
+  problems: {
+    file: string
+    problem: 'tooLarge' | 'unreadable' | 'notAnnotations'
+  }[]
+}
+
+export interface AnnotatorCleanedNote {
+  /** 無害化できなかったメモは `null`。ただの文字として取り込む */
+  text: string | null
+  newId: string
+}
+
+export interface AnnotatorImportResult {
+  added: number
+  skipped: number
+  /** `added` のうち、同じメモの内容が違っていたため、両方を残したもの */
+  keptBoth: number
+}
+
+const annotator = {
+  getState: (): Promise<AnnotatorView> => invoke('annotator_get_state'),
+  setEnabled: (enabled: boolean): Promise<AnnotatorView> =>
+    invoke('annotator_set_enabled', { enabled }),
+  setFolder: (roots: string[], folder: string): Promise<AnnotatorView> =>
+    invoke('annotator_set_folder', { roots, folder }),
+  listPages: (): Promise<AnnotatorPageSummary[]> =>
+    invoke('annotator_list_pages'),
+  /** 書き出した場所。取り消したら `null` */
+  exportPages: (paths: string[]): Promise<string | null> =>
+    invoke('annotator_export', { paths }),
+  /** ファイルを選んで読む。まだ何も保存しない。取り消したら `null` */
+  openImport: (): Promise<AnnotatorImportRequest | null> =>
+    invoke('annotator_open_import'),
+  importPages: (
+    token: number,
+    notes: AnnotatorCleanedNote[][]
+  ): Promise<AnnotatorImportResult> =>
+    invoke('annotator_import', { token, notes }),
+}
+
+// ---------------------------------------------------------------------------
 // プラットフォーム検出
 // ---------------------------------------------------------------------------
 
@@ -640,4 +713,5 @@ export const tauriApi = {
   window: windowApi,
   platform,
   plugins,
+  annotator,
 }

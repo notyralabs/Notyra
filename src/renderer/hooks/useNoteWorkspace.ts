@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useApp } from '../contexts/AppContext'
 import { tauriApi as App } from '@/renderer/lib/tauriApi'
-import { stripFrontMatter } from '@/renderer/utils/frontMatter'
+import { stripFrontMatter, toYamlString } from '@/renderer/utils/frontMatter'
 import { filterNotesByFolder } from '@/renderer/utils/noteFilters'
 import {
   invalidateEditorStateCache,
@@ -701,8 +701,8 @@ export function useNoteWorkspace({
         }
 
         // フロントマターを更新
-        frontmatter.title = title
-        frontmatter.tags = tags
+        frontmatter.title = toYamlString(title)
+        frontmatter.tags = tags.map(toYamlString)
         frontmatter.updatedAt = new Date().toISOString()
 
         // 新しいfrontmatterを生成
