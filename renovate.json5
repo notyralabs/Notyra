@@ -29,5 +29,5 @@
   rebaseWhen: "behind-base-branch",
   semanticCommits: "enabled",
   timezone: "Asia/Tokyo",
-  reviewers: ["yuma-shin"],
+  reviewers: ["snackbuns"],
 }

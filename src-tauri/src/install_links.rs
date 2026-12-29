@@ -173,7 +173,7 @@ mod tests {
 
     fn target(id: &str) -> InstallTarget {
         InstallTarget {
-            repo: "yuma-shin/notyra-plugins".into(),
+            repo: "notyralabs/notyra-plugins".into(),
             plugin_id: id.into(),
         }
     }
@@ -182,7 +182,7 @@ mod tests {
     fn accepts_website_links_and_preserves_exact_theme_id() {
         assert_eq!(
             parse_install_link(
-                "notyra://plugins/install?repo=Yuma-Shin%2Fnotyra-plugins&id=notyra-theme-blue"
+                "notyra://plugins/install?repo=NotyraLabs%2Fnotyra-plugins&id=notyra-theme-blue"
             ),
             Some(target("notyra-theme-blue"))
         );

@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::error::PluginError;
+use super::package::current_repo;
 
 /// 対応している `state.json` の `schemaVersion`
 pub const SCHEMA_VERSION: u32 = 1;
@@ -144,6 +145,18 @@ impl PluginStateFile {
     }
 }
 
+/// 移動した公式リポジトリから導入済みのプラグインの取得元を、移動先に読み替える。
+/// 表示と更新の確認の両方が移動先を使う。`state.json` には次の書き出しで反映される。
+fn replace_moved_sources(state: &mut PluginStateFile) {
+    for plugin in &mut state.plugins {
+        if let PluginSource::Github { owner, repo } = &mut plugin.source {
+            let (new_owner, new_repo) = current_repo(owner, repo);
+            let moved = (new_owner.to_string(), new_repo.to_string());
+            (*owner, *repo) = moved;
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // PluginStore
 // ---------------------------------------------------------------------------
@@ -177,7 +190,10 @@ impl PluginStore {
         let state_path = root.join(STATE_FILE);
         let (state, startup_error) = match fs::read_to_string(&state_path) {
             Ok(text) => match parse_state(&text) {
-                Ok(state) => (state, None),
+                Ok(mut state) => {
+                    replace_moved_sources(&mut state);
+                    (state, None)
+                }
                 Err(message) => {
                     let moved = quarantine_corrupt(&root, &state_path)?;
                     eprintln!(
@@ -626,6 +642,31 @@ mod tests {
         assert_eq!(reloaded.snapshot(), next);
         let ids: Vec<_> = reloaded.snapshot().plugins.into_iter().map(|p| p.id).collect();
         assert_eq!(ids, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn load_replaces_the_moved_official_source_only() {
+        let dir = TempDir::new().unwrap();
+        let root = plugins_root(&dir);
+        let github = |owner: &str, repo: &str| PluginSource::Github {
+            owner: owner.into(),
+            repo: repo.into(),
+        };
+        let store = PluginStore::load(root.clone()).unwrap();
+        store
+            .update(|s| {
+                s.plugins.push(InstalledPluginState {
+                    source: github("yuma-shin", "notyra-plugins"),
+                    ..sample_plugin("notyra-toc")
+                });
+                s.plugins.push(sample_plugin("b"));
+                Ok(())
+            })
+            .unwrap();
+
+        let plugins = PluginStore::load(root).unwrap().snapshot().plugins;
+        assert_eq!(plugins[0].source, github("notyralabs", "notyra-plugins"));
+        assert_eq!(plugins[1], sample_plugin("b"));
     }
 
     #[test]

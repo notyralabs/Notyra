@@ -45,7 +45,7 @@ pub const ERROR_EVENT: &str = "plugins:error";
 
 /// Plugin_Registry の公開先。公開用の初期 JSON と手順は docs/plugin-registry/ に置く。
 pub const PLUGIN_REGISTRY_URL: &str =
-    "https://raw.githubusercontent.com/yuma-shin/notyra-plugins/main/registry.json";
+    "https://raw.githubusercontent.com/notyralabs/notyra-plugins/main/registry.json";
 /// Plugin_Registry の応答本文の上限
 const MAX_REGISTRY_BYTES: usize = 5 * 1024 * 1024;
 /// `plugin_report_error` で受け付けるメッセージの最大文字数

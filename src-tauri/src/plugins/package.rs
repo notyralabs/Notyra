@@ -134,6 +134,22 @@ pub fn validate_repo_spec(owner: &str, repo: &str) -> Result<(), PluginError> {
     }
 }
 
+/// 公式プラグインの移動前と移動後の取得元（`owner`, `repo`）
+const OFFICIAL_PLUGINS_OLD: (&str, &str) = ("yuma-shin", "notyra-plugins");
+const OFFICIAL_PLUGINS: (&str, &str) = ("notyralabs", "notyra-plugins");
+
+/// 公式プラグインの旧リポジトリを移動先に読み替える。それ以外はそのまま返す。
+///
+/// GitHub の転送に頼らず、常に移動先と直接通信する。
+pub fn current_repo<'a>(owner: &'a str, repo: &'a str) -> (&'a str, &'a str) {
+    let (old_owner, old_repo) = OFFICIAL_PLUGINS_OLD;
+    if owner.eq_ignore_ascii_case(old_owner) && repo.eq_ignore_ascii_case(old_repo) {
+        OFFICIAL_PLUGINS
+    } else {
+        (owner, repo)
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct ReleaseInfo {
     pub tag_name: String,
@@ -196,6 +212,7 @@ pub async fn fetch_latest_package(
     staging_root: &Path,
 ) -> Result<FetchedPackage, PluginError> {
     validate_repo_spec(owner, repo)?;
+    let (owner, repo) = current_repo(owner, repo);
 
     // 1. リポジトリの存在確認（404 を「リリースなし」と区別するため）
     let repo_url = format!("{GITHUB_API_BASE}/repos/{owner}/{repo}");
@@ -587,7 +604,7 @@ mod tests {
 
     #[test]
     fn repo_spec_validation() {
-        assert!(validate_repo_spec("yuma-shin", "notyra-plugins").is_ok());
+        assert!(validate_repo_spec("notyralabs", "notyra-plugins").is_ok());
         assert!(validate_repo_spec("a", "my.repo_name-1").is_ok());
         for (owner, repo) in [
             ("", "r"),
@@ -605,6 +622,21 @@ mod tests {
                 Err(PluginError::RepoNotFound),
                 "{owner}/{repo}"
             );
+        }
+    }
+
+    #[test]
+    fn only_the_old_official_repo_is_replaced() {
+        let new = ("notyralabs", "notyra-plugins");
+        assert_eq!(current_repo("yuma-shin", "notyra-plugins"), new);
+        assert_eq!(current_repo("Yuma-Shin", "Notyra-Plugins"), new);
+        assert_eq!(current_repo("notyralabs", "notyra-plugins"), new);
+        for other in [
+            ("yuma-shin", "other"),
+            ("someone", "notyra-plugins"),
+            ("yuma-shin", "notyra-plugins-x"),
+        ] {
+            assert_eq!(current_repo(other.0, other.1), other);
         }
     }
 

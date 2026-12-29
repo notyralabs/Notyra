@@ -1,6 +1,6 @@
 # Plugin API パッケージの管理と公開
 
-2026-11-01、`@notyra/plugin-api` を [yuma-shin/notyra-plugin-api](https://github.com/yuma-shin/notyra-plugin-api) に分離した。npm の公開先は `@notyra` organization。[PR #1](https://github.com/yuma-shin/notyra-plugin-api/pull/1) は未マージ、npm は未公開。
+2026-11-01、`@notyra/plugin-api` を [notyralabs/notyra-plugin-api](https://github.com/notyralabs/notyra-plugin-api) に分離した。npm の公開先は `@notyra` organization。[PR #1](https://github.com/notyralabs/notyra-plugin-api/pull/1) は未マージ、npm は未公開。
 
 ## 構成と更新
 
@@ -22,7 +22,7 @@ pnpm plugins:export-api .plugin-ecosystem/notyra-plugin-api
 
 API の型・検証器の4テストに、Release 公開条件の3テストを追加し、計7件が成功。NodeNext の型利用側、npm 配布物12ファイルも検査した。公式5プラグイン、テンプレートと4サンプルは固定コミットの API だけで frozen install・型チェック・ビルド・起動テスト・ZIP生成を確認した。
 
-[API の Release/OIDC workflow の検証 CI](https://github.com/yuma-shin/notyra-plugin-api/actions/runs/41219005701) は成功。公開ジョブは未実行。依存分離後の [公式プラグイン CI](https://github.com/yuma-shin/notyra-plugins/actions/runs/41217791454) と [テンプレート CI](https://github.com/yuma-shin/notyra-plugins-template/actions/runs/41217799089) も成功。
+[API の Release/OIDC workflow の検証 CI](https://github.com/notyralabs/notyra-plugin-api/actions/runs/41219005701) は成功。公開ジョブは未実行。依存分離後の [公式プラグイン CI](https://github.com/notyralabs/notyra-plugins/actions/runs/41217791454) と [テンプレート CI](https://github.com/notyralabs/notyra-plugins-template/actions/runs/41217799089) も成功。
 
 ## npm 側の事前準備
 
@@ -46,7 +46,7 @@ npm にパッケージができたら、その Settings で以下を設定し、
 
 | 項目 | 値 |
 | --- | --- |
-| GitHub owner | `yuma-shin` |
+| GitHub owner | `notyralabs` |
 | Repository | `notyra-plugin-api` |
 | Workflow filename | `publish.yml` |
 | Environment | 空欄 |

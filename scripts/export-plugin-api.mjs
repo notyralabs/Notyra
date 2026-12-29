@@ -58,8 +58,8 @@ for (const destination of roots) {
     resolve(dir, 'api-source.json'),
     `${JSON.stringify({
       apiVersion: corePackage.version,
-      repository: 'https://github.com/yuma-shin/notyra',
-      packageRepository: 'https://github.com/yuma-shin/notyra-plugin-api',
+      repository: 'https://github.com/notyralabs/notyra',
+      packageRepository: 'https://github.com/notyralabs/notyra-plugin-api',
       dependencies: { semver: corePackage.dependencies.semver },
       peerDependencies: peers,
       files: Object.fromEntries(Object.entries(sources).map(([name, source]) => [

@@ -78,7 +78,7 @@ Edge の実ブラウザーで、本体の EditorView・SidePanel・PluginHost �
 - 本体と同じ匿名アクセスで全6件を公開URLから取得し、CI の配布物との SHA-256 一致を確認。
 - 実際の CI 配布 ZIP を本体 PluginHost に読み込む結合検証を含む10件が成功。ネイティブ I/O とプロトコル転送はモックで、GUI操作によるインストールは未確認。
 
-再発防止の [notyra-plugins PR #2](https://github.com/yuma-shin/notyra-plugins/pull/2) では、既存 Release は ZIP の upload、新規の場合は create に分岐させる。Release公開イベントにも対応し、同じタグのジョブを直列化。実際の workflow スクリプトを実行する3件の回帰テストが成功。今回の復旧では本体コードは変更していない。
+再発防止の [notyra-plugins PR #2](https://github.com/notyralabs/notyra-plugins/pull/2) では、既存 Release は ZIP の upload、新規の場合は create に分岐させる。Release公開イベントにも対応し、同じタグのジョブを直列化。実際の workflow スクリプトを実行する3件の回帰テストが成功。今回の復旧では本体コードは変更していない。
 
 復旧記録は `.plugin-ecosystem/release-repair/`。以下はこれまでの実装・検証履歴。
 
@@ -125,7 +125,7 @@ Property 1〜41 に `Feature: plugin-system, Property N` のタグを付け、fa
 
 ## レジストリの公開
 
-取得先は `yuma-shin/notyra-plugins` の `main/registry.json`。10月31日の初回確認ではリポジトリが空だった。その後、ToC と4テーマを掲載するレジストリを [notyra-plugins PR #1](https://github.com/yuma-shin/notyra-plugins/pull/1) に追加した。PR は未マージで、`main/registry.json` とプラグインの GitHub Release はまだ公開していない。通常のインストールには、マージと配布 ZIP の Release 公開が必要になる。
+取得先は `notyralabs/notyra-plugins` の `main/registry.json`。10月31日の初回確認ではリポジトリが空だった。その後、ToC と4テーマを掲載するレジストリを [notyra-plugins PR #1](https://github.com/notyralabs/notyra-plugins/pull/1) に追加した。PR は未マージで、`main/registry.json` とプラグインの GitHub Release はまだ公開していない。通常のインストールには、マージと配布 ZIP の Release 公開が必要になる。
 
 ## 公式プラグイン・開発環境の追加
 
@@ -142,7 +142,7 @@ Property 1〜41 に `Feature: plugin-system, Property N` のタグを付け、fa
 
 Website はローカルの独立した依存環境で検証し、既存テーマガイド4ページも HTTP 200 と旧配布先 URL の除去を確認。この PR に対する GitHub Actions の実行はない。
 
-統合後の [公式プラグイン CI](https://github.com/yuma-shin/notyra-plugins/actions/runs/41215829836) と [テンプレート CI](https://github.com/yuma-shin/notyra-plugins-template/actions/runs/41215835277) も成功。
+統合後の [公式プラグイン CI](https://github.com/notyralabs/notyra-plugins/actions/runs/41215829836) と [テンプレート CI](https://github.com/notyralabs/notyra-plugins-template/actions/runs/41215835277) も成功。
 
 API 分離後の CI と型・検証器の4テストが成功。ユーザー指定で公開を GitHub Release と OIDC に揃え、main へのマージ・バージョン一致・正式な Release 公開の条件を検証する3テストも追加し、計7件が成功。npm tarball の12ファイルと、独立APIを使う配布ZIPの結合テスト10件を確認した。npm のログインと公開権限は確認できたが、公開は EOTP で止まり、未公開。OIDC は npm 側のパッケージ事前作成と Trusted Publisher 設定が必要。[管理と公開手順](plugin-api.md)を参照。
 

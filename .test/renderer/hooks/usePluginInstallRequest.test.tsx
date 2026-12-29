@@ -5,7 +5,7 @@ import type { PluginInstallRequest } from '@/shared/plugin/installLink'
 
 const mocks = vi.hoisted(() => ({ getPending: vi.fn(), dismiss: vi.fn(), onChanged: vi.fn() }))
 vi.mock('@/renderer/lib/tauriApi', () => ({ tauriApi: { installLinks: mocks } }))
-const request: PluginInstallRequest = { requestId: 1, repo: 'yuma-shin/notyra-plugins', pluginId: 'notyra-theme-blue' }
+const request: PluginInstallRequest = { requestId: 1, repo: 'notyralabs/notyra-plugins', pluginId: 'notyra-theme-blue' }
 
 describe('website install inbox', () => {
   beforeEach(() => { vi.resetAllMocks(); mocks.onChanged.mockReturnValue(vi.fn()); mocks.getPending.mockResolvedValue(request); mocks.dismiss.mockResolvedValue(undefined) })

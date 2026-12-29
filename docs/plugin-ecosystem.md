@@ -2,16 +2,16 @@
 
 公式テーマは ToC と同じ `notyra-plugins` リポジトリへ統合し、API パッケージは `notyra-plugin-api` へ分離した。以下は実装先の PR 一覧。
 
-2026-11-01 更新: 公式プラグインの main レジストリと [v1.0.0 Release](https://github.com/yuma-shin/notyra-plugins/releases/tag/v1.0.0) は公開済み。Release に ZIP が付いていなかった問題を CI アーティファクトから復旧し、全6アセットの匿名ダウンロードを確認した。再発防止は [PR #2](https://github.com/yuma-shin/notyra-plugins/pull/2)。詳細は [検証記録](plugin-system-validation.md) を参照。
+2026-11-01 更新: 公式プラグインの main レジストリと [v1.0.0 Release](https://github.com/notyralabs/notyra-plugins/releases/tag/v1.0.0) は公開済み。Release に ZIP が付いていなかった問題を CI アーティファクトから復旧し、全6アセットの匿名ダウンロードを確認した。再発防止は [PR #2](https://github.com/notyralabs/notyra-plugins/pull/2)。詳細は [検証記録](plugin-system-validation.md) を参照。
 
 | リポジトリ / PR | 内容 |
 | --- | --- |
-| [notyra-plugins #1](https://github.com/yuma-shin/notyra-plugins/pull/1) | ToC と Amber・Blue・Emerald・Rose の独立したプラグイン、公式レジストリ、全ZIPを同じ Release に添付する workflow |
-| [notyra-plugins-template #1](https://github.com/yuma-shin/notyra-plugins-template/pull/1) | 文字数パネルのテンプレート、4サンプル、ビルド・ZIP生成・Release workflow |
-| [notyra-plugin-api #1](https://github.com/yuma-shin/notyra-plugin-api/pull/1) | 独立した API 型・検証器、正本からの同期、ビルド・テスト、npm @notyra 向け公開 workflow |
-| [Notyra-Website #14](https://github.com/yuma-shin/Notyra-Website/pull/14) | 日英のプラグイン開発ガイドと、既存テーマガイドの統合先への移行 |
+| [notyra-plugins #1](https://github.com/notyralabs/notyra-plugins/pull/1) | ToC と Amber・Blue・Emerald・Rose の独立したプラグイン、公式レジストリ、全ZIPを同じ Release に添付する workflow |
+| [notyra-plugins-template #1](https://github.com/notyralabs/notyra-plugins-template/pull/1) | 文字数パネルのテンプレート、4サンプル、ビルド・ZIP生成・Release workflow |
+| [notyra-plugin-api #1](https://github.com/notyralabs/notyra-plugin-api/pull/1) | 独立した API 型・検証器、正本からの同期、ビルド・テスト、npm @notyra 向け公開 workflow |
+| [Notyra-Website #14](https://github.com/notyralabs/notyra-website/pull/14) | 日英のプラグイン開発ガイドと、既存テーマガイドの統合先への移行 |
 
-旧 [Notyra-Theme PR #1](https://github.com/yuma-shin/Notyra-Theme/pull/1) は閉じた。テーマの実装・レジストリ・配布 workflow は統合先で管理する。Gray・Purple は本体内蔵のまま、カスタム4色のみをプラグイン化した。
+旧 [Notyra-Theme PR #1](https://github.com/snackbuns/Notyra-Theme/pull/1) は閉じた。テーマの実装・レジストリ・配布 workflow は統合先で管理する。Gray・Purple は本体内蔵のまま、カスタム4色のみをプラグイン化した。
 
 ToC は ATX / Setext 見出しに対応し、コードブロック内の見出しを除外する。クリックで元の行に移動し、深さ・H1・行番号を設定できる。本体側の ActiveNoteBus の初期通知修正も必要。
 
@@ -34,7 +34,7 @@ ZIP を空フォルダに展開し、Notyra の「設定 → プラグイン →
 ## 検証
 
 - ToC のテスト3件、全4テーマの検証、コレクションの配布テスト2件、テンプレートと4サンプルの起動テスト計5件が成功。全プロジェクトの型チェック・ビルド・ZIP生成も成功。
-- 統合後の GitHub Actions は [公式プラグイン全5件](https://github.com/yuma-shin/notyra-plugins/actions/runs/41215829836) と [テンプレート・全サンプル](https://github.com/yuma-shin/notyra-plugins-template/actions/runs/41215835277) が成功。
+- 統合後の GitHub Actions は [公式プラグイン全5件](https://github.com/notyralabs/notyra-plugins/actions/runs/41215829836) と [テンプレート・全サンプル](https://github.com/notyralabs/notyra-plugins-template/actions/runs/41215835277) が成功。
 - 全10 ZIP のルートマニフェスト・CRC・サイズを検査。本体 PluginHost での有効化・実操作・停止の結合テスト10件が成功。ネイティブ I/O とプロトコル転送はモック。
 - 日英16ページの production build と HTTP 200・タイトル一致、既存テーマガイド4ページの HTTP 200・旧リポジトリURL除去を確認。公開予定 URL は `/docs/plugins`、`/en/docs/plugins` 以下。
 - 本体は型チェック・Lint（警告0件）・フロントエンド1089件・Rust157件・clippy が成功。ID別アセットの優先、従来形式へのフォールバック、上限超過、不正ID、アセット欠落を検証。
