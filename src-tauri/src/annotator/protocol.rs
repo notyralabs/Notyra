@@ -15,9 +15,10 @@ pub const MAX_RESPONSE: usize = 1024 * 1024;
 /// パイプ上の1フレームの上限（要求に送信元を加えたもの）
 pub const MAX_PIPE_REQUEST: usize = MAX_REQUEST + 1024;
 
-/// 接続を許可する拡張機能。拡張機能の `manifest.json` の `key` で ID を固定している。
-/// ストアで公開するときは、ストアごとの ID を追加する。
-pub const ALLOWED_EXTENSION_IDS: &[&str] = &["himfmmgehmghadjelealmobebbhnmgbb"];
+/// 接続を許可する拡張機能。先頭は Chrome ウェブストア版の ID で、手動インストール版も
+/// 拡張機能の `manifest.json` の `key` で同じ ID にしている。Edge アドオン版の ID は異なる
+/// ことがあるので、公開して決まったら追加する。
+pub const ALLOWED_EXTENSION_IDS: &[&str] = &["giefmemidngfoliglekdfaimacebdjii"];
 
 pub fn allowed_origins() -> Vec<String> {
     ALLOWED_EXTENSION_IDS
