@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LuDownload, LuUpload } from 'react-icons/lu'
-import { sanitizeImportedNote } from '../../lib/importedNote'
+import { sanitizeImportedNotes } from '../../lib/importedNotes'
 import {
   type AnnotatorCleanedNote,
   type AnnotatorImportRequest,
@@ -79,11 +79,13 @@ export function AnnotatorTransfer({ disabled }: { disabled: boolean }) {
     run(async () => {
       const request = await tauriApi.annotator.openImport()
       if (!request) return
+      const cleaned = await sanitizeImportedNotes(
+        request.pages.flatMap(page => page.notes)
+      )
       const notes = request.pages.map(page =>
-        page.notes.map(note => ({
-          text: sanitizeImportedNote(note),
-          newId: crypto.randomUUID(),
-        }))
+        cleaned
+          .splice(0, page.notes.length)
+          .map(text => ({ text, newId: crypto.randomUUID() }))
       )
       setPending({ request, notes })
       setImporting(true)
