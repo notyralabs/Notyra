@@ -420,10 +420,10 @@ describe('installFromRepo', () => {
   it('selects the registry plugin ID from a shared release', async () => {
     const { api, manager } = setup({ release: featureJson('notyra-toc') })
     await expect(
-      manager.installFromRepo('yuma-shin/notyra-plugins', 'notyra-toc')
+      manager.installFromRepo('notyralabs/notyra-plugins', 'notyra-toc')
     ).resolves.toMatchObject({ status: 'installed', id: 'notyra-toc' })
     expect(api.fetchRelease).toHaveBeenCalledWith(
-      'yuma-shin', 'notyra-plugins', 'notyra-toc'
+      'notyralabs', 'notyra-plugins', 'notyra-toc'
     )
   })
 

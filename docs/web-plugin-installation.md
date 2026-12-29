@@ -3,7 +3,7 @@
 Webの `/plugins` と `/en/plugins` に一覧・検索・種類別フィルターを用意する。各ボタンは以下のURLを開く。
 
 ```text
-notyra://plugins/install?repo=yuma-shin%2Fnotyra-plugins&id=notyra-theme-blue
+notyra://plugins/install?repo=notyralabs%2Fnotyra-plugins&id=notyra-theme-blue
 ```
 
 ## 利用フロー

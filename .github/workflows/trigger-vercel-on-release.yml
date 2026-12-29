@@ -26,6 +26,15 @@ jobs:
             exit 1
           fi
           echo "Triggering Vercel deploy for tag: $TAG"
-          # POST は空 body で十分。必要なら JSON を送る。
-          # jq がない環境でも動作するように、出力をそのまま表示する
-          curl -sS -X POST "$HOOK_URL" -H "Content-Type: application/json" -d "{\"trigger\":\"release\",\"tag\":\"${TAG}\",\"repo\":\"${REPO}\"}"
+          # Vercel は失敗しても応答の本文でしか知らせないことがある。
+          # HTTP の状態と、受け付けた印の job.id の両方を確かめる。
+          BODY=$(jq -n --arg tag "$TAG" --arg repo "$REPO" '{trigger: "release", tag: $tag, repo: $repo}')
+          if ! RESPONSE=$(curl -sS --fail-with-body --max-time 60 -X POST "$HOOK_URL" -H "Content-Type: application/json" -d "$BODY"); then
+            echo "::error::Vercel deploy hook request failed: $RESPONSE"
+            exit 1
+          fi
+          if ! jq -e '.job.id' <<< "$RESPONSE" > /dev/null; then
+            echo "::error::Vercel did not accept the deploy: $RESPONSE"
+            exit 1
+          fi
+          echo "Vercel accepted the deploy"
