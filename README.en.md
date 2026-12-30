@@ -21,6 +21,7 @@ It uses a local folder as the root workspace and lets you edit and preview `.md`
 - Auto-reload when files are changed externally
 - Open notes in a separate window
 - PDF / HTML export
+- Save notes made on web pages and PDFs (Windows only, with the Notyra Annotator browser extension: [Chrome](https://chromewebstore.google.com/detail/notyra-annotator/giefmemidngfoliglekdfaimacebdjii) / [Edge](https://microsoftedge.microsoft.com/addons/detail/bcmdeeflhonooodhlcamfldinokahhej))
 
 ### Basic Usage
 

@@ -1,6 +1,6 @@
 # Notyra Annotator 設計
 
-状態: 「実装の順序」の 1 から 5 までを実装済み。残りは 6（ストア公開）。2026-12-28 時点の Notyra 4.0.3、Chrome 159、Edge 159 を前提とする。
+状態: 「実装の順序」のすべてを実装し、拡張機能を [Chrome ウェブストア](https://chromewebstore.google.com/detail/notyra-annotator/giefmemidngfoliglekdfaimacebdjii)と [Edge アドオン](https://microsoftedge.microsoft.com/addons/detail/bcmdeeflhonooodhlcamfldinokahhej)で公開した。設計は 2026-12-28 時点の Notyra 4.0.3、Chrome 159、Edge 159 を前提とする。
 
 Web ページと PDF に付けたメモを、ブラウザー拡張機能から Notyra に Markdown で保存する。Notyra 側はプラグインではなく本体機能として実装する。
 
@@ -13,7 +13,7 @@ Web ページと PDF に付けたメモを、ブラウザー拡張機能から N
 | Notyra が未起動 | 保存できないことを知らせ、下書きを一時保持する |
 | 保存単位 | 1 ページ（1 PDF）につき 1 ファイル |
 | 保存先 | Notyra の設定で選んだフォルダー |
-| 配布 | 当面は開発者モードでの手動インストール。次の段階で Chrome / Edge の公式ストア |
+| 配布 | Chrome と Edge の公式ストア。開発中は手動でインストールする |
 | 対応 OS | 今回は Windows のみ。macOS と Linux は、同じ構成で後から追加する |
 | PC 内の PDF（`file://`） | ファイル名と PDF の識別子だけを保存し、リンクは付けない。パスにはユーザー名が含まれることが多く、共有時に漏れるため |
 | 下書き | メモリーにだけ保持する。ブラウザーの終了や拡張機能の再読み込みで消える |
@@ -198,7 +198,7 @@ Worker でも解析器が動くように、`vite.config.ts` の `resolve.conditi
 3. **Web（実装済み）:** 選択、メモ、保存、下書き、ハイライト、自動表示。
 4. **PDF（実装済み）:** ビューア、ページごとのメモ、標準ビューアへの切り替え。
 5. **引き継ぎ（実装済み）:** エクスポートとインポート。その後、拡張機能を別のリポジトリに分けた。
-6. **ストア公開:** ID の追加、プライバシーポリシー、審査用の説明。
+6. **ストア公開（実施済み）:** ID の追加、プライバシーポリシー、審査用の説明。Chrome 版は Notyra 4.2.0 以降、Edge 版は 4.2.2 以降で接続できる。
 
 2 が成立しなければ構成全体を見直すため、3 より先に確認する。
 
