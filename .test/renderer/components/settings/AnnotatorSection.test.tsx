@@ -9,11 +9,13 @@ const api = vi.hoisted(() => ({
   setEnabled: vi.fn(),
   setFolder: vi.fn(),
   selectRootFolder: vi.fn(),
+  openExternal: vi.fn(),
 }))
 vi.mock('@/renderer/lib/tauriApi', () => ({
   tauriApi: {
     annotator: api,
     markdown: { selectRootFolder: api.selectRootFolder },
+    shell: { openExternal: api.openExternal },
     platform: 'Win32',
   },
 }))
@@ -62,6 +64,20 @@ describe('AnnotatorSection', () => {
     fireEvent.click(toggle())
     expect(await screen.findByRole('alert')).toHaveTextContent('denied')
     expect(toggle()).not.toBeChecked()
+  })
+
+  it('ストアのページを既定のブラウザーで開き、開けなければ URL を示す', async () => {
+    api.openExternal.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    render()
+    fireEvent.click(await screen.findByRole('button', { name: 'Chrome Web Store' }))
+    expect(api.openExternal).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^https:\/\/chromewebstore\.google\.com\//)
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Edge Add-ons' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'https://microsoftedge.microsoft.com/addons/detail/'
+    )
   })
 
   it('登録済みのルートとともに保存先を渡し、キャンセルでは変更しない', async () => {

@@ -1,12 +1,23 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LuFolderOpen } from 'react-icons/lu'
+import { LuExternalLink, LuFolderOpen } from 'react-icons/lu'
 import { useApp } from '../../contexts/AppContext'
 import { type AnnotatorView, tauriApi } from '../../lib/tauriApi'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { AnnotatorTransfer } from './AnnotatorTransfer'
 import { errorDetail, errorKind } from './annotatorErrors'
+
+const STORES = [
+  {
+    name: 'annotator.chromeStore',
+    url: 'https://chromewebstore.google.com/detail/notyra-annotator/giefmemidngfoliglekdfaimacebdjii',
+  },
+  {
+    name: 'annotator.edgeStore',
+    url: 'https://microsoftedge.microsoft.com/addons/detail/bcmdeeflhonooodhlcamfldinokahhej',
+  },
+] as const
 
 /** ブラウザー拡張機能（Notyra Annotator）との連携の設定 */
 export function AnnotatorSection() {
@@ -52,6 +63,12 @@ export function AnnotatorSection() {
       const roots = settings.rootFolders.map(root => root.path)
       return tauriApi.annotator.setFolder(roots, folder)
     })
+
+  const openStore = async (url: string) => {
+    setError(null)
+    const opened = await tauriApi.shell.openExternal(url)
+    if (mounted.current && !opened) setError(t('annotator.openFailed', { url }))
+  }
 
   const enabled = view?.enabled ?? false
   const inactive = busy || !view?.supported
@@ -103,6 +120,28 @@ export function AnnotatorSection() {
         <p className="text-xs text-muted-foreground" role="status">
           {status}
         </p>
+      )}
+
+      {view?.supported && (
+        <div className="flex flex-col gap-2">
+          <h4 className="text-xs font-medium">{t('annotator.extension')}</h4>
+          <p className="text-xs text-muted-foreground">
+            {t('annotator.extensionDescription')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {STORES.map(({ name, url }) => (
+              <Button
+                key={name}
+                onClick={() => void openStore(url)}
+                size="sm"
+                variant="secondary"
+              >
+                <LuExternalLink size={14} />
+                {t(name)}
+              </Button>
+            ))}
+          </div>
+        </div>
       )}
 
       {view?.supported && (
