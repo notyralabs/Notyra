@@ -1,5 +1,5 @@
 # 一時的な確認。マージ前に .github/tmp とともに削除する
-name: Annotator macOS check (temporary)
+name: Annotator check (temporary)
 
 on:
   pull_request:
@@ -10,9 +10,16 @@ permissions:
 
 jobs:
   connect:
-    name: Connect from browsers (temporary)
-    runs-on: macos-26-intel
+    name: Connect from browsers on ${{ matrix.os }} (temporary)
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, windows-latest]
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -49,23 +56,36 @@ jobs:
             fs.writeFileSync("dist/manifest.json", JSON.stringify(manifest))
           '
 
-      - name: Build and install Notyra
+      - name: Build Notyra (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec tauri build --debug --no-bundle
+          mkdir -p "$RUNNER_TEMP/app" "$RUNNER_TEMP/other"
+          cp src-tauri/target/debug/notyra.exe "$RUNNER_TEMP/app/"
+          cp src-tauri/target/debug/notyra.exe "$RUNNER_TEMP/other/"
+          echo "APP=$RUNNER_TEMP/app/notyra.exe" >> "$GITHUB_ENV"
+          echo "OTHER=$RUNNER_TEMP/other/notyra.exe" >> "$GITHUB_ENV"
+
+      - name: Build and install Notyra (macOS)
+        if: runner.os == 'macOS'
         run: |
           pnpm install --frozen-lockfile
           pnpm exec tauri build --debug --bundles app
           cp -R src-tauri/target/debug/bundle/macos/Notyra.app /Applications/
           cp -R /Applications/Notyra.app "$RUNNER_TEMP/Other.app"
+          echo "APP=/Applications/Notyra.app/Contents/MacOS/notyra" >> "$GITHUB_ENV"
+          echo "OTHER=$RUNNER_TEMP/Other.app/Contents/MacOS/notyra" >> "$GITHUB_ENV"
+          echo "SUDO=1" >> "$GITHUB_ENV"
 
       - name: Connect from Chrome
         env: &test
           EXT: ${{ runner.temp }}/annotator/dist
-          OTHER: ${{ runner.temp }}/Other.app/Contents/MacOS/notyra
-          SUDO: '1'
         timeout-minutes: 3
-        run: node .github/tmp/annotator-e2e.mjs chrome /Applications/Notyra.app/Contents/MacOS/notyra
+        run: node .github/tmp/annotator-e2e.mjs chrome "$APP"
 
       - name: Connect from Edge
         if: always()
         env: *test
         timeout-minutes: 3
-        run: node .github/tmp/annotator-e2e.mjs edge /Applications/Notyra.app/Contents/MacOS/notyra
+        run: node .github/tmp/annotator-e2e.mjs edge "$APP"

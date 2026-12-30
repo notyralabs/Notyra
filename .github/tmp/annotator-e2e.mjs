@@ -1,17 +1,18 @@
 // 使い方: node e2e.mjs <chrome|edge> <notyra の起動コマンド>
 import http from 'node:http';import {execFileSync,spawn,spawnSync} from 'node:child_process';import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync,statSync} from 'node:fs';import {homedir} from 'node:os'
 const sleep=t=>new Promise(r=>setTimeout(r,t)),until=async(f,t=8000)=>{let v;for(const e=Date.now()+t;Date.now()<e;await sleep(80)){try{v=await f()}catch{v=0}if(v)return v}return false}
-const [,,browser,...app]=process.argv,H=homedir(),mac=process.platform==='darwin',edge=browser==='edge',base=mac?H+'/Library/Application Support':H+'/.config'
-const C=mac?(edge?{exe:'/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',dir:'Microsoft Edge'}:{exe:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',dir:'Google/Chrome'}):edge?{exe:'microsoft-edge',dir:'microsoft-edge'}:{exe:'google-chrome',dir:'google-chrome'}
+const [,,browser,...app]=process.argv,H=homedir(),mac=process.platform==='darwin',win=process.platform==='win32',edge=browser==='edge',base=mac?H+'/Library/Application Support':H+'/.config'
+const PF=process.env.ProgramFiles,PX=process.env['ProgramFiles(x86)']
+const C=win?(edge?{exe:PX+'/Microsoft/Edge/Application/msedge.exe',key:'Microsoft\\Edge'}:{exe:PF+'/Google/Chrome/Application/chrome.exe',key:'Google\\Chrome'}):mac?(edge?{exe:'/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',dir:'Microsoft Edge'}:{exe:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',dir:'Google/Chrome'}):edge?{exe:'microsoft-edge',dir:'microsoft-edge'}:{exe:'google-chrome',dir:'google-chrome'}
 setTimeout(()=>{console.log('TIMEOUT');process.exit(2)},70000).unref();let ok=0,bad=0;const check=(n,v,x)=>{v?ok++:bad++;console.log(v?' ok ':'FAIL',n,x===undefined?'':JSON.stringify(x))}
 const sock=mac?execFileSync('getconf',['DARWIN_USER_DIR']).toString().trim()+'net.y-shin.notyra/annotator/notyra.sock':H+'/.local/share/net.y-shin.notyra/annotator/notyra.sock'
-const notes=H+'/notes',cfg=(mac?base:H+'/.local/share')+'/net.y-shin.notyra/annotator',man=`${base}/${C.dir}/NativeMessagingHosts/net.y_shin.notyra.annotator.json`
+const notes=H+'/notes',cfg=(win?process.env.APPDATA:mac?base:H+'/.local/share')+'/net.y-shin.notyra/annotator',man=win?cfg+'/net.y_shin.notyra.annotator.json':`${base}/${C.dir}/NativeMessagingHosts/net.y_shin.notyra.annotator.json`
 rmSync(man,{force:true});rmSync(sock,{force:true});rmSync(notes,{recursive:true,force:true});mkdirSync(notes);mkdirSync(cfg,{recursive:true});writeFileSync(cfg+'/settings.json',JSON.stringify({enabled:true,folder:notes}))
 const start=()=>{const p=spawn(app[0],app.slice(1),{stdio:['ignore','inherit','inherit'],detached:true});return p}
-const stop=async p=>{try{process.kill(-p.pid)}catch{}await sleep(1200)}
+const stop=async p=>{try{win?execFileSync('taskkill',['/PID',String(p.pid),'/T','/F']):process.kill(-p.pid)}catch{}await sleep(1200)}
 let n=start();check('起動時に登録',await until(()=>existsSync(man),20000));check('manifest の path',true,JSON.parse(readFileSync(man)).path)
-await until(()=>existsSync(sock));check('権限',true,[sock.replace(/\/[^/]*$/,''),sock,man].map(f=>(statSync(f).mode&0o777).toString(8)))
-const prof=H+'/prof-'+browser;rmSync(prof,{recursive:true,force:true});mkdirSync(prof);symlinkSync(`${base}/${C.dir}/NativeMessagingHosts`,prof+'/NativeMessagingHosts')
+if(win){const q=execFileSync('reg',['query',`HKCU\\Software\\${C.key}\\NativeMessagingHosts\\net.y_shin.notyra.annotator`,'/ve']).toString();check('レジストリに登録',q.includes('net.y_shin.notyra.annotator.json'),q.trim().split('REG_SZ')[1]?.trim());await sleep(2000)}else{await until(()=>existsSync(sock));check('権限',true,[sock.replace(/\/[^/]*$/,''),sock,man].map(f=>(statSync(f).mode&0o777).toString(8)))}
+const prof=H+'/prof-'+browser;rmSync(prof,{recursive:true,force:true});mkdirSync(prof);if(!win)symlinkSync(`${base}/${C.dir}/NativeMessagingHosts`,prof+'/NativeMessagingHosts')
 const srv=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end('<title>記事</title><link rel=icon href="data:,"><p id=a>最初の段落には大切な説明があります。</p>')});await new Promise(r=>srv.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${srv.address().port}/1`
 // 既定の設定フォルダーではデバッグ接続できないので、登録先だけを既定のフォルダーにつなぐ
 const p=spawn(C.exe,['--headless=new','--remote-debugging-pipe','--enable-unsafe-extension-debugging','--no-first-run','--no-default-browser-check','--disable-background-networking','--no-sandbox','--lang=ja','--user-data-dir='+prof,'about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']})
@@ -38,6 +39,6 @@ n=start();check('開き直すと、そのまま使える',await until(async()=>(
 // 中継を直接動かし、拒否すべき接続を確かめる
 const relay=(cmd,who='giefmemidngfoliglekdfaimacebdjii')=>{const m=Buffer.from(JSON.stringify({v:1,id:1,op:'status'})),h=Buffer.alloc(4);h.writeUInt32LE(m.length);const x=spawnSync(cmd[0],[...cmd.slice(1),`chrome-extension://${who}/`],{input:Buffer.concat([h,m])});return{status:x.status,...JSON.parse(x.stdout.subarray(4).toString()||'{}')}}
 const own=relay(app);check('同じ Notyra',own.ok,own);const ext=relay(app,'a'.repeat(32));check('他の拡張機能を拒否',ext.status===1&&!('ok' in ext),ext)
-if(process.env.SUDO){const x=relay(['sudo','-n','env','HOME='+H,...app]);check('別のユーザーを拒否',x.error==='untrustedPeer',x)}
+if(process.env.SUDO){if(mac){/* 場所はユーザーごとに違うので、相手の確認まで進むようにリンクする */const d=execFileSync('sudo',['-n','getconf','DARWIN_USER_DIR']).toString().trim()+'net.y-shin.notyra/annotator';execFileSync('sudo',['-n','mkdir','-p',d]);execFileSync('sudo',['-n','ln','-sfn',sock,d+'/notyra.sock']);console.log('     別のユーザーの場所',d)}const x=relay(['sudo','-n','env','HOME='+H,...app]);check('別のユーザーを拒否',x.error==='untrustedPeer',x)}
 if(process.env.OTHER){const x=relay([process.env.OTHER]);check('別の Notyra を拒否',x.error==='untrustedPeer',x)}
 await Promise.race([send('Browser.close'),sleep(3000)]);p.kill();await stop(n);console.log(browser,app.join(' '),ok,'ok',bad,'failed');process.exit(bad?1:0)
