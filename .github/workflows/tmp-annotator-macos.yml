@@ -1,0 +1,81 @@
+# 一時的な確認。マージ前に .github/tmp とともに削除する
+name: Annotator macOS check (temporary)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  connect:
+    name: Connect from ${{ matrix.browser }} (temporary)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: notyralabs/notyra-annotator
+          path: annotator
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: 1.100.1
+
+      - name: Build the extension for the test
+        run: |
+          mv annotator "$RUNNER_TEMP/annotator"
+          cd "$RUNNER_TEMP/annotator"
+          pnpm install --frozen-lockfile
+          pnpm build
+          node -e '
+            const fs = require("fs")
+            const js = fs.readFileSync("dist/content.js", "utf8")
+            if (!js.includes("mode: \"closed\"")) throw Error("closed")
+            fs.writeFileSync("dist/content.js", js.replace("mode: \"closed\"", "mode: \"open\""))
+            const manifest = JSON.parse(fs.readFileSync("dist/manifest.json"))
+            manifest.host_permissions = ["http://127.0.0.1/*"]
+            fs.writeFileSync("dist/manifest.json", JSON.stringify(manifest))
+          '
+
+      - name: Build and install Notyra
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec tauri build --debug --bundles app
+          cp -R src-tauri/target/debug/bundle/macos/Notyra.app /Applications/
+          cp -R /Applications/Notyra.app "$RUNNER_TEMP/Other.app"
+
+      - name: Connect from the browser
+        env:
+          EXT: ${{ runner.temp }}/annotator/dist
+          OTHER: ${{ runner.temp }}/Other.app/Contents/MacOS/notyra
+          SUDO: '1'
+        run: node .github/tmp/annotator-e2e.mjs ${{ matrix.browser }} /Applications/Notyra.app/Contents/MacOS/notyra
+
+      - name: Look up the default folder without a test profile
+        if: always()
+        env:
+          BROWSER_APP: ${{ matrix.browser == 'edge' && 'Microsoft Edge' || 'Google Chrome' }}
+        run: |
+          sudo fs_usage -w -f pathname > "$RUNNER_TEMP/fs.log" 2>/dev/null &
+          sleep 3
+          open -a "$BROWSER_APP" --args --no-first-run
+          sleep 20
+          sudo pkill fs_usage || true
+          grep -o '[^ ]*/Library/Application Support/.*NativeMessagingHosts[^ ]*' "$RUNNER_TEMP/fs.log" | sort | uniq -c | head || true
+          ls -d "$HOME/Library/Application Support/"{Google/Chrome,"Microsoft Edge"} || true
