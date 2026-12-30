@@ -71,10 +71,10 @@ export function AnnotatorSection() {
   }
 
   const enabled = view?.enabled ?? false
-  const inactive = busy || !view?.supported
+  const inactive = busy || !view || view.needsMove
 
   let status: string | null = null
-  if (view && !view.supported) status = t('annotator.unsupported')
+  if (view?.needsMove) status = t('annotator.needsMove')
   else if (view?.enabled)
     status = view.running ? t('annotator.running') : t('annotator.notRunning')
 
@@ -122,7 +122,7 @@ export function AnnotatorSection() {
         </p>
       )}
 
-      {view?.supported && (
+      {view && !view.needsMove && (
         <div className="flex flex-col gap-2">
           <h4 className="text-xs font-medium">{t('annotator.extension')}</h4>
           <p className="text-xs text-muted-foreground">
@@ -144,7 +144,7 @@ export function AnnotatorSection() {
         </div>
       )}
 
-      {view?.supported && (
+      {view && !view.needsMove && (
         <div className="flex flex-col gap-2">
           <h4 className="text-xs font-medium">{t('annotator.folder')}</h4>
           <p className="text-xs text-muted-foreground break-all">
@@ -169,7 +169,7 @@ export function AnnotatorSection() {
         </div>
       )}
 
-      {view?.supported && (
+      {view && !view.needsMove && (
         <AnnotatorTransfer disabled={inactive || !view.folderAvailable} />
       )}
 

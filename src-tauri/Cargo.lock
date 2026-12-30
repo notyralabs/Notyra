@@ -2549,8 +2549,10 @@ name = "notyra"
 version = "1.5.6"
 dependencies = [
  "base64 0.23.1",
+ "dirs 7.0.0",
  "font-kit",
  "gray_matter",
+ "libc",
  "notify",
  "parking_lot 0.13.0",
  "proptest",

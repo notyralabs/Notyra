@@ -21,7 +21,7 @@ vi.mock('@/renderer/lib/tauriApi', () => ({
 }))
 
 const VIEW: AnnotatorView = {
-  supported: true,
+  needsMove: false,
   enabled: false,
   running: false,
   folder: null,
@@ -101,10 +101,10 @@ describe('AnnotatorSection', () => {
     expect(api.setFolder).toHaveBeenCalledWith(['C:/notes'], 'C:/notes/web')
   })
 
-  it('未対応の OS では操作できない', async () => {
-    api.getState.mockResolvedValue({ ...VIEW, supported: false })
+  it('アプリの移動が必要なときは、案内だけを表示する', async () => {
+    api.getState.mockResolvedValue({ ...VIEW, needsMove: true })
     render()
-    expect(await screen.findByRole('status')).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent('Applications')
     expect(toggle()).toBeDisabled()
     expect(screen.queryByRole('button', { name: /folder/i })).toBeNull()
   })

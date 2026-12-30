@@ -14,7 +14,7 @@ Web ページと PDF に付けたメモを、ブラウザー拡張機能から N
 | 保存単位 | 1 ページ（1 PDF）につき 1 ファイル |
 | 保存先 | Notyra の設定で選んだフォルダー |
 | 配布 | Chrome と Edge の公式ストア。開発中は手動でインストールする |
-| 対応 OS | 今回は Windows のみ。macOS と Linux は、同じ構成で後から追加する |
+| 対応 OS | Windows、macOS、Linux。ブラウザーは Chrome と Edge の安定版。Linux の Snap / Flatpak 版のブラウザーは対象外 |
 | PC 内の PDF（`file://`） | ファイル名と PDF の識別子だけを保存し、リンクは付けない。パスにはユーザー名が含まれることが多く、共有時に漏れるため |
 | 下書き | メモリーにだけ保持する。ブラウザーの終了や拡張機能の再読み込みで消える |
 | 通信 | 拡張機能自身の通信はゼロ。ブラウザー自体の通信（ページの閲覧、ストア経由の更新）は対象外 |
@@ -24,8 +24,8 @@ Web ページと PDF に付けたメモを、ブラウザー拡張機能から N
 
 ```text
 Web ページ ── コンテンツスクリプト ─┐
-                                    ├─ Service Worker ── Native Messaging（標準入出力）── notyra.exe（中継モード）
-サイドパネル（メモ欄） ─────────────┤                                                      │ 名前付きパイプ
+                                    ├─ Service Worker ── Native Messaging（標準入出力）── notyra（中継モード）
+サイドパネル（メモ欄） ─────────────┤                                                      │ 名前付きパイプ / Unix ソケット
 PDF ビューア（PDF.js 同梱） ────────┘                                             Notyra 本体（起動中）
                                                                                             │
                                                                                    保存先フォルダーの .md
@@ -37,18 +37,45 @@ PDF ビューア（PDF.js 同梱） ────────┘                 
 
 ブラウザーは、Native Messaging の接続ごとに登録済みの実行ファイルを起動し、第 1 引数に呼び出し元の `chrome-extension://<ID>/` を渡す。`main.rs` で Tauri の起動前にこの引数を判定し、該当する場合は中継だけを行って終了する。
 
-別の実行ファイルにしないのは、Windows のポータブル版が単一の exe で配布されているため。中継モードは WebView も single-instance も初期化しない。
+別の実行ファイルにしないのは、Windows のポータブル版と Linux の AppImage が単一のファイルで配布されているため。中継モードは WebView も single-instance も初期化しない。
 
 ### 登録
 
 設定画面で「ブラウザー連携」を有効にしたときに登録し、無効にしたときに削除する。既定は無効。
 
-- `HKCU\Software\Google\Chrome\NativeMessagingHosts\net.y_shin.notyra.annotator`
-- `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\net.y_shin.notyra.annotator`
+| OS | 登録する場所 |
+| --- | --- |
+| Windows | `HKCU\Software\Google\Chrome\NativeMessagingHosts\` と `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\` の `net.y_shin.notyra.annotator`。アプリのデータフォルダーに置いた manifest を指す |
+| macOS | `~/Library/Application Support/` の `Google/Chrome/NativeMessagingHosts/` と `Microsoft Edge/NativeMessagingHosts/` に置く `net.y_shin.notyra.annotator.json` |
+| Linux | `~/.config/` の `google-chrome/NativeMessagingHosts/` と `microsoft-edge/NativeMessagingHosts/` に置く `net.y_shin.notyra.annotator.json` |
 
-どちらもアプリのデータフォルダーに置いた manifest を指す。ポータブル版は移動されることがあるので、有効な間は起動時に exe のパスを確認して更新する。NSIS のアンインストーラーでも両方のキーを削除する。
+実行ファイルは移動されることがあるので、有効な間は起動するたびに今の場所で登録し直す。
+
+- **Windows:** NSIS のアンインストーラーでも両方のキーを削除する。
+- **macOS:** ダウンロードした場所のまま開いたアプリは、一時的な場所で動くことがある（App Translocation）。終了するとなくなる場所なので登録せず、「アプリケーション」フォルダーへの移動を設定画面で案内する。
+- **Linux の AppImage:** 中の実行ファイルは終了するとなくなるので、AppImage 自体（`$APPIMAGE`）を登録する。
+- **macOS と Linux のアンインストール:** 登録を削除する仕組みがなく、manifest が残る。指す先がなくなるので、何も起動しない。先に連携を無効にすれば残らない。
 
 manifest の `allowed_origins` にはワイルドカードを使えない。許可するのは Chrome ウェブストア版と Edge アドオン版の ID で、手動インストール版は拡張機能の `key` で Chrome ウェブストア版と同じ ID にしている。4.1.x が許可していた開発用の ID は、もう受け付けない。
+
+### 通信路
+
+| OS | 通信路 |
+| --- | --- |
+| Windows | 名前付きパイプ。現在のユーザーだけに許可し、リモート接続を拒否する |
+| macOS、Linux | Unix ドメインソケット。アプリのデータフォルダーの `annotator/notyra.sock` に置き、フォルダー（0700）とソケット（0600）を現在のユーザーだけに許可する |
+
+両端で、相手が同じ Notyra のプロセスかを確認してからやり取りする。
+
+| OS | 確認の方法 |
+| --- | --- |
+| Windows | 接続相手のプロセス ID から、実行ファイルのパスを比べる |
+| macOS | 相手のユーザーを確認し、プロセス ID から実行ファイルのパスを比べる |
+| Linux | 相手のユーザーを確認し、`/proc/<PID>/exe` が同じファイルかを比べる。AppImage は起動ごとに別の場所にマウントされるので、別のファイルなら内容を比べる |
+
+ソケットのファイルは異常終了すると残る。使用中かどうかは、並べて置くロックファイルで判断する。ロックは異常終了でも OS が解除する。
+
+Linux のパッケージを Notyra の起動中に更新すると、中継と本体が別のファイルになるので接続できない。拡張機能は Notyra の再起動を案内する。
 
 ### 試し方
 
@@ -111,7 +138,7 @@ annotationType: "web"
 | 場所 | 内容 |
 | --- | --- |
 | `src-tauri/src/main.rs` | 中継モードの判定 |
-| `src-tauri/src/annotator/` | 中継、パイプサーバー、プロトコル、保存形式の読み書き、登録、設定 |
+| `src-tauri/src/annotator/` | 中継、通信路（`pipe.rs`、OS ごとの部分は `win.rs` と `unix.rs`）、プロトコル、保存形式の読み書き、登録、設定 |
 | `src-tauri/src/commands/annotator.rs` | 設定、エクスポート、インポートのコマンド |
 | `src/renderer/components/settings/AnnotatorSection.tsx` | 有効化、保存先、接続状態 |
 | `src/locales/{ja,en}.json` | 文言 |
@@ -176,7 +203,7 @@ Worker でも解析器が動くように、`vite.config.ts` の `resolve.conditi
 | --- | --- |
 | 拡張機能からの外部通信 | 拡張機能の CSP と、ビルド時の検査で防ぐ（拡張機能のリポジトリの `docs/design.md`） |
 | 他の拡張機能からの接続 | `allowed_origins` と、中継・本体での ID の再確認 |
-| 他のアプリからの接続 | パイプは同じユーザーだけに許可し、リモート接続を拒否する。両端で相手の実行ファイルが同じ Notyra かを確認する |
+| 他のアプリからの接続 | 通信路は同じユーザーだけに許可し、ネットワークからは接続できない。両端で相手が同じ Notyra かを確認する |
 | 引用文や題名への Markdown の混入 | 本体側で必ずエスケープする |
 | 他人のファイルの悪用 | インポート時に無害化する。加えて下記の事前修正を行う |
 
@@ -236,9 +263,22 @@ Worker でも解析器が動くように、`vite.config.ts` の `resolve.conditi
 | 解析に時間のかかるメモと、入れ子の深いメモを含むファイル（本番のビルドと CSP、Edge） | 画面の停止は 0.1 秒未満。該当するメモだけが、ただの文字になる。対策の前は、1 件で約 6 秒止まるか、取り込み全体が失敗した |
 | 設定画面の表示と操作 | 期待どおり（Chrome で本体の応答を模して確認した後、利用者が実機で確認） |
 
+Linux への対応後に、2026-12-30 に Ubuntu 26.04 のコンテナと Chrome 159、Edge 159 で確認したこと。
+
+| 確認したこと | 結果 |
+| --- | --- |
+| deb 版と Chrome、deb 版と Edge、AppImage 版と Chrome の組み合わせで、ページの文章のハイライトを保存 | 成功 |
+| 30 件の同時接続、Notyra の終了と再起動 | 待たせずに応答する。終了中は未起動と分かり、再起動後はそのまま使える |
+| 1 往復の時間 | deb 版は約 0.05 秒、AppImage 版は約 0.3 秒（要求ごとにマウントするため） |
+| 設定画面での有効化と無効化 | 両方のブラウザーの登録とソケットが作られ、無効化で消える |
+| 許可していない拡張機能の ID、別のユーザー、別のビルドの Notyra からの接続 | 拒否する |
+| 待ち受けている TCP ポート | ない |
+
+rpm 版は、deb 版と同じ場所（`/usr/bin/notyra`）に実行ファイルを置くことだけを確認した。
+
 未確認のもの:
 
-- macOS と Linux
+- macOS での実際のブラウザーとの接続（通信と登録は CI の自動テストで確認する）
 
 ## 参考
 
