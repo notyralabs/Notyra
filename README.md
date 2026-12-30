@@ -23,6 +23,7 @@ Notyra は、**Tauri v2 + React** で構築されたデスクトップ向け Mar
 - ファイル変更監視による自動リロード
 - ノートを別ウィンドウで開く機能
 - PDF / HTML エクスポート
+- Web ページと PDF に付けたメモの保存（Windows のみ。ブラウザー拡張機能 Notyra Annotator: [Chrome](https://chromewebstore.google.com/detail/notyra-annotator/giefmemidngfoliglekdfaimacebdjii) / [Edge](https://microsoftedge.microsoft.com/addons/detail/bcmdeeflhonooodhlcamfldinokahhej)）
 
 ### 使い方（基本フロー）
 
