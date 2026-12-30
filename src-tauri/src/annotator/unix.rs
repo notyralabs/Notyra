@@ -16,9 +16,54 @@ pub type ClientStream = UnixStream;
 const IDENTIFIER: &str = "net.y-shin.notyra";
 const ACCEPT_RETRY: Duration = Duration::from_millis(50);
 
+/// ソケットを置く場所。
+///
+/// ソケットのパスは macOS で 103 バイト、Linux で 107 バイトまで。ホームフォルダーの
+/// 場所によっては超えるので、macOS では長さの変わらない場所に置き、Linux では
+/// [`short_path`] を使う。
 pub fn endpoint() -> io::Result<PathBuf> {
-    let data = dirs::data_dir().ok_or(io::ErrorKind::NotFound)?;
-    Ok(data.join(IDENTIFIER).join("annotator").join("notyra.sock"))
+    #[cfg(target_os = "macos")]
+    let base = darwin_user_directory()?;
+    #[cfg(not(target_os = "macos"))]
+    let base = dirs::data_dir().ok_or(io::ErrorKind::NotFound)?;
+    Ok(base.join(IDENTIFIER).join("annotator").join("notyra.sock"))
+}
+
+/// macOS がユーザーごとに用意する `/var/folders/…/0/`。環境変数や起動方法では変わらない
+#[cfg(target_os = "macos")]
+fn darwin_user_directory() -> io::Result<PathBuf> {
+    use std::os::unix::ffi::OsStringExt;
+
+    let mut buffer = vec![0u8; libc::PATH_MAX as usize];
+    // SAFETY: 書き込み先のバッファーと、その長さを渡す
+    let length = unsafe {
+        libc::confstr(libc::_CS_DARWIN_USER_DIR, buffer.as_mut_ptr().cast(), buffer.len())
+    };
+    // 長さは末尾の NUL を含む。0 は失敗を表す
+    if length < 2 || length > buffer.len() {
+        return Err(io::Error::last_os_error());
+    }
+    buffer.truncate(length - 1);
+    Ok(std::ffi::OsString::from_vec(buffer).into())
+}
+
+/// 開いたフォルダーを経由する、同じソケットを指す短いパス。
+/// 使い終わるまで、フォルダーを開いたままにする。
+#[cfg(not(target_os = "macos"))]
+fn short_path(path: &Path) -> io::Result<(PathBuf, File)> {
+    use std::os::fd::AsRawFd;
+
+    let (Some(directory), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(io::ErrorKind::InvalidInput.into());
+    };
+    let directory = File::open(directory)?;
+    let path = Path::new("/proc/self/fd").join(directory.as_raw_fd().to_string()).join(name);
+    Ok((path, directory))
+}
+
+#[cfg(target_os = "macos")]
+fn short_path(path: &Path) -> io::Result<(PathBuf, ())> {
+    Ok((path.into(), ()))
 }
 
 fn current_user() -> u32 {
@@ -62,7 +107,8 @@ impl Incoming {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
             _ => {}
         }
-        let listener = UnixListener::bind(path)?;
+        let (short, _directory) = short_path(path)?;
+        let listener = UnixListener::bind(short)?;
         fs::set_permissions(path, Permissions::from_mode(0o600))?;
         Ok(Self { path: path.into(), listener, _lock: lock })
     }
@@ -87,7 +133,8 @@ impl Drop for Incoming {
 }
 
 pub async fn connect(path: &Path) -> io::Result<ClientStream> {
-    UnixStream::connect(path).await
+    let (short, _directory) = short_path(path)?;
+    UnixStream::connect(short).await
 }
 
 pub fn is_busy(error: &io::Error) -> bool {
@@ -171,6 +218,31 @@ mod tests {
         let config: serde_json::Value =
             serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
         assert_eq!(config["identifier"], IDENTIFIER);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_socket_path_does_not_depend_on_the_home_folder() {
+        use std::os::unix::ffi::OsStrExt;
+
+        let path = endpoint().unwrap();
+        assert!(path.starts_with("/var/folders"), "{path:?}");
+        assert!(path.as_os_str().as_bytes().len() <= 103, "{path:?}");
+        assert_eq!(fs::metadata(darwin_user_directory().unwrap()).unwrap().uid(), current_user());
+    }
+
+    /// ホームフォルダーの場所が長くても使える
+    #[cfg(not(target_os = "macos"))]
+    #[tokio::test]
+    async fn accepts_folders_longer_than_the_socket_limit() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("a".repeat(200)).join("s.sock");
+        assert_eq!(connect(&path).await.unwrap_err().kind(), io::ErrorKind::NotFound);
+        let incoming = Incoming::bind(&path).unwrap();
+        assert!(connect(&path).await.is_ok());
+        assert_eq!(mode(&path), 0o600);
+        drop(incoming);
+        assert!(!path.exists());
     }
 
     #[tokio::test]
