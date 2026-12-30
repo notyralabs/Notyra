@@ -1,15 +1,16 @@
 // 使い方: node e2e.mjs <chrome|edge> <notyra の起動コマンド>
-import http from 'node:http';import {spawn,spawnSync} from 'node:child_process';import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync,statSync} from 'node:fs';import {homedir} from 'node:os'
+import http from 'node:http';import {execFileSync,spawn,spawnSync} from 'node:child_process';import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync,statSync} from 'node:fs';import {homedir} from 'node:os'
 const sleep=t=>new Promise(r=>setTimeout(r,t)),until=async(f,t=8000)=>{let v;for(const e=Date.now()+t;Date.now()<e;await sleep(80)){try{v=await f()}catch{v=0}if(v)return v}return false}
 const [,,browser,...app]=process.argv,H=homedir(),mac=process.platform==='darwin',edge=browser==='edge',base=mac?H+'/Library/Application Support':H+'/.config'
 const C=mac?(edge?{exe:'/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',dir:'Microsoft Edge'}:{exe:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',dir:'Google/Chrome'}):edge?{exe:'microsoft-edge',dir:'microsoft-edge'}:{exe:'google-chrome',dir:'google-chrome'}
 setTimeout(()=>{console.log('TIMEOUT');process.exit(2)},70000).unref();let ok=0,bad=0;const check=(n,v,x)=>{v?ok++:bad++;console.log(v?' ok ':'FAIL',n,x===undefined?'':JSON.stringify(x))}
+const sock=mac?execFileSync('getconf',['DARWIN_USER_DIR']).toString().trim()+'net.y-shin.notyra/annotator/notyra.sock':H+'/.local/share/net.y-shin.notyra/annotator/notyra.sock'
 const notes=H+'/notes',cfg=(mac?base:H+'/.local/share')+'/net.y-shin.notyra/annotator',man=`${base}/${C.dir}/NativeMessagingHosts/net.y_shin.notyra.annotator.json`
-rmSync(man,{force:true});rmSync(cfg+'/notyra.sock',{force:true});rmSync(notes,{recursive:true,force:true});mkdirSync(notes);mkdirSync(cfg,{recursive:true});writeFileSync(cfg+'/settings.json',JSON.stringify({enabled:true,folder:notes}))
+rmSync(man,{force:true});rmSync(sock,{force:true});rmSync(notes,{recursive:true,force:true});mkdirSync(notes);mkdirSync(cfg,{recursive:true});writeFileSync(cfg+'/settings.json',JSON.stringify({enabled:true,folder:notes}))
 const start=()=>{const p=spawn(app[0],app.slice(1),{stdio:['ignore','inherit','inherit'],detached:true});return p}
 const stop=async p=>{try{process.kill(-p.pid)}catch{}await sleep(1200)}
 let n=start();check('起動時に登録',await until(()=>existsSync(man),20000));check('manifest の path',true,JSON.parse(readFileSync(man)).path)
-await until(()=>existsSync(cfg+'/notyra.sock'));check('権限',true,[cfg,cfg+'/notyra.sock',man].map(f=>(statSync(f).mode&0o777).toString(8)))
+await until(()=>existsSync(sock));check('権限',true,[sock.replace(/\/[^/]*$/,''),sock,man].map(f=>(statSync(f).mode&0o777).toString(8)))
 const prof=H+'/prof-'+browser;rmSync(prof,{recursive:true,force:true});mkdirSync(prof);symlinkSync(`${base}/${C.dir}/NativeMessagingHosts`,prof+'/NativeMessagingHosts')
 const srv=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end('<title>記事</title><link rel=icon href="data:,"><p id=a>最初の段落には大切な説明があります。</p>')});await new Promise(r=>srv.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${srv.address().port}/1`
 // 既定の設定フォルダーではデバッグ接続できないので、登録先だけを既定のフォルダーにつなぐ

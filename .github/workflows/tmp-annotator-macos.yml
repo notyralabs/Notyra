@@ -10,13 +10,9 @@ permissions:
 
 jobs:
   connect:
-    name: Connect from ${{ matrix.browser }} (temporary)
-    runs-on: macos-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chrome, edge]
+    name: Connect from browsers (temporary)
+    runs-on: macos-26-intel
+    timeout-minutes: 40
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -60,22 +56,16 @@ jobs:
           cp -R src-tauri/target/debug/bundle/macos/Notyra.app /Applications/
           cp -R /Applications/Notyra.app "$RUNNER_TEMP/Other.app"
 
-      - name: Connect from the browser
-        env:
+      - name: Connect from Chrome
+        env: &test
           EXT: ${{ runner.temp }}/annotator/dist
           OTHER: ${{ runner.temp }}/Other.app/Contents/MacOS/notyra
           SUDO: '1'
-        run: node .github/tmp/annotator-e2e.mjs ${{ matrix.browser }} /Applications/Notyra.app/Contents/MacOS/notyra
+        timeout-minutes: 3
+        run: node .github/tmp/annotator-e2e.mjs chrome /Applications/Notyra.app/Contents/MacOS/notyra
 
-      - name: Look up the default folder without a test profile
+      - name: Connect from Edge
         if: always()
-        env:
-          BROWSER_APP: ${{ matrix.browser == 'edge' && 'Microsoft Edge' || 'Google Chrome' }}
-        run: |
-          sudo fs_usage -w -f pathname > "$RUNNER_TEMP/fs.log" 2>/dev/null &
-          sleep 3
-          open -a "$BROWSER_APP" --args --no-first-run
-          sleep 20
-          sudo pkill fs_usage || true
-          grep -o '[^ ]*/Library/Application Support/.*NativeMessagingHosts[^ ]*' "$RUNNER_TEMP/fs.log" | sort | uniq -c | head || true
-          ls -d "$HOME/Library/Application Support/"{Google/Chrome,"Microsoft Edge"} || true
+        env: *test
+        timeout-minutes: 3
+        run: node .github/tmp/annotator-e2e.mjs edge /Applications/Notyra.app/Contents/MacOS/notyra
