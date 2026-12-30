@@ -110,7 +110,8 @@ jobs:
   rust-macos:
     name: Rust test (macOS)
     if: github.event.pull_request.draft == false
-    runs-on: macos-latest
+    # Apple シリコンのランナーは混雑し、割り当てられずに失敗することがある
+    runs-on: macos-26-intel
 
     steps:
       - name: Checkout
