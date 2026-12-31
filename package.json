@@ -88,7 +88,7 @@
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.2"
   }
