@@ -71,6 +71,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # cargo は rust-toolchain.toml の版を使う。ワークフローの版と違うと、
+      # リリースで追加した macOS (Intel) 用のターゲットが使われずに失敗する。
+      - name: Check Rust toolchain versions match
+        run: |
+          expected=$(sed -nE 's/^channel = "([^"]+)".*/\1/p' rust-toolchain.toml)
+          if [ -z "$expected" ]; then
+            echo "::error file=rust-toolchain.toml::channel を読み取れません"
+            exit 1
+          fi
+          mismatched=$(grep -nE '^ +toolchain: ' .github/workflows/*.yml | grep -vE "toolchain: ${expected//./\\.}\$" || true)
+          if [ -n "$mismatched" ]; then
+            echo "::error::rust-toolchain.toml の版 ($expected) と違う toolchain があります"
+            echo "$mismatched"
+            exit 1
+          fi
+
       - name: Install Linux system dependencies
         run: |
           sudo apt-get update

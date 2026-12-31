@@ -14,6 +14,12 @@
       pinDigests: true,
     },
     {
+      // rust-toolchain.toml とワークフローの toolchain は、必ず同じ PR で更新する。
+      // 片方だけが先に入ると、macOS のリリースビルドが失敗する。
+      matchDepNames: ["rust"],
+      groupName: "rust",
+    },
+    {
       matchUpdateTypes: ["major"],
       automerge: false,
       prBodyNotes: [
