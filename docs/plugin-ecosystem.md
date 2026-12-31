@@ -9,7 +9,7 @@
 | [notyra-plugins #1](https://github.com/notyralabs/notyra-plugins/pull/1) | ToC と Amber・Blue・Emerald・Rose の独立したプラグイン、公式レジストリ、全ZIPを同じ Release に添付する workflow |
 | [notyra-plugins-template #1](https://github.com/notyralabs/notyra-plugins-template/pull/1) | 文字数パネルのテンプレート、4サンプル、ビルド・ZIP生成・Release workflow |
 | [notyra-plugin-api #1](https://github.com/notyralabs/notyra-plugin-api/pull/1) | 独立した API 型・検証器、正本からの同期、ビルド・テスト、npm @notyra 向け公開 workflow |
-| [Notyra-Website #14](https://github.com/notyralabs/notyra-website/pull/14) | 日英のプラグイン開発ガイドと、既存テーマガイドの統合先への移行 |
+| Notyra-Website #14（非公開） | 日英のプラグイン開発ガイドと、既存テーマガイドの統合先への移行 |
 
 旧 [Notyra-Theme PR #1](https://github.com/snackbuns/Notyra-Theme/pull/1) は閉じた。テーマの実装・レジストリ・配布 workflow は統合先で管理する。Gray・Purple は本体内蔵のまま、カスタム4色のみをプラグイン化した。
 
