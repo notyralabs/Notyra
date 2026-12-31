@@ -617,7 +617,8 @@ const plugins = {
 // ---------------------------------------------------------------------------
 
 export interface AnnotatorView {
-  supported: boolean
+  /** 一時的な場所で動いているので、先にアプリを移動する必要がある（macOS） */
+  needsMove: boolean
   enabled: boolean
   /** 拡張機能からの接続を受け付けている */
   running: boolean

@@ -9,7 +9,8 @@ use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Manager};
 use tokio::sync::Mutex;
 
-use super::protocol::ErrorCode;
+use super::protocol::{error_response, ok_response, parse, ErrorCode, PipeRequest, Request};
+use super::{pipe, registration};
 use super::service::{PageWriter, Service};
 use super::settings::AnnotatorSettings;
 use super::transfer::{self, CleanedNote, ImportPage, ImportPreview, ImportProblem, ImportResult, PageSummary};
@@ -33,7 +34,8 @@ pub struct AnnotatorState {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnnotatorView {
-    pub supported: bool,
+    /// macOS が一時的な場所で動かしている。ブラウザーから起動できないので、先に移動してもらう
+    pub needs_move: bool,
     pub enabled: bool,
     /// 拡張機能からの接続を受け付けている
     pub running: bool,
@@ -67,7 +69,7 @@ fn io_error(error: std::io::Error) -> PluginError {
 impl Inner {
     fn view(&self) -> AnnotatorView {
         AnnotatorView {
-            supported: cfg!(windows),
+            needs_move: registration::is_temporary_location(),
             enabled: self.settings.enabled,
             running: self.server.as_ref().is_some_and(|s| !s.inner().is_finished()),
             folder: self.settings.folder.clone(),
@@ -193,13 +195,10 @@ impl AnnotatorState {
         self.service.import(&folder, &EditorSync(app), pages, notes).await.map_err(code_error)
     }
 
-    #[cfg(windows)]
     async fn start(&self, inner: &mut Inner, app: &AppHandle) -> Result<(), PluginError> {
-        use super::{pipe, registration};
-
         if !inner.view().running {
             // 受け付けを始められない場合は、ブラウザーに登録しない
-            let name = pipe::pipe_name().map_err(io_error)?;
+            let name = pipe::endpoint().map_err(io_error)?;
             let listener = pipe::Listener::bind_after_stop(&name)
                 .await
                 .map_err(io_error)?;
@@ -220,26 +219,12 @@ impl AnnotatorState {
         })
     }
 
-    #[cfg(not(windows))]
-    async fn start(&self, _inner: &mut Inner, _app: &AppHandle) -> Result<(), PluginError> {
-        Err(PluginError::Io { message: "unsupported platform".into() })
-    }
-
-    #[cfg(windows)]
     fn unregister(&self) -> Result<(), PluginError> {
-        super::registration::uninstall(&self.directory).map_err(io_error)
-    }
-
-    #[cfg(not(windows))]
-    fn unregister(&self) -> Result<(), PluginError> {
-        Ok(())
+        registration::uninstall(&self.directory).map_err(io_error)
     }
 }
 
-#[cfg(windows)]
-async fn respond(app: &AppHandle, request: super::protocol::PipeRequest) -> Vec<u8> {
-    use super::protocol::{error_response, ok_response, parse, Request};
-
+async fn respond(app: &AppHandle, request: PipeRequest) -> Vec<u8> {
     let state = app.state::<AnnotatorState>();
     let answer = async {
         let (id, request) = parse(&request.origin, &request.message)?;
