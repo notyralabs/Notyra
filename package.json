@@ -8,7 +8,7 @@
     "email": "yuma@y-shin.net"
   },
   "license": "MIT",
-  "packageManager": "pnpm@12.30.1",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",
     "dev": "tauri dev",
@@ -51,11 +51,11 @@
     "gray-matter": "^4.0.3",
     "highlight.js": "^11.13.0",
     "html2pdf.js": "^0.14.0",
-    "i18next": "^27.2.16",
+    "i18next": "^27.2.17",
     "path-browserify": "^1.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.4",
+    "react-i18next": "^18.0.5",
     "react-icons": "^5.7.0",
     "react-router-dom": "^7.18.8",
     "rehype-highlight": "^7.0.2",
